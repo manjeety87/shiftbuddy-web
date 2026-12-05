@@ -32,6 +32,10 @@ const sessionExpired = createChangeSignal();
 /** Runs when the server has ended the session (not on a dropped connection). */
 export const useSessionExpired = sessionExpired.useChanged;
 
+const serverTrouble = createChangeSignal();
+/** Runs when a call got no answer, or an answer that isn't the backend's (in development: a setup problem). */
+export const useServerTrouble = serverTrouble.useChanged;
+
 const withParams = (url: string, params?: Record<string, unknown>) => {
   const query = new URLSearchParams();
   Object.entries(params ?? {}).forEach(([key, value]) => {
@@ -58,12 +62,15 @@ const send = async (method: string, url: string, body: unknown, options: Request
       signal: AbortSignal.timeout(options.timeout ?? DEFAULT_TIMEOUT_MS),
     });
   } catch {
+    serverTrouble.emit();
     throw new HttpError("Network request failed");
   }
   // A file keeps its headers (the server names it in Content-Disposition), like axios
   if (response.ok && options.responseType === "blob") return { data: await response.blob(), headers: Object.fromEntries(response.headers) };
   const data = await response.json().catch(() => null);
   if (!response.ok) {
+    // The backend always answers in JSON; anything else came from in between (the proxy, another program on its port)
+    if (data === null) serverTrouble.emit();
     const error = new HttpError(data?.message ?? `Request failed (${response.status})`);
     error.response = { status: response.status, data };
     throw error;
@@ -128,6 +135,7 @@ export const api = {
 export const errorMessage = (error: unknown, fallback = "Something went wrong. Please try again.") => {
   const failure = error as HttpError;
   if (!failure?.response) return "Can’t reach ShiftBuddy. Check your connection and try again.";
+  if (!failure.response.data) return "ShiftBuddy’s server isn’t answering properly. Please try again in a moment.";
   return failure.response.data?.message || fallback;
 };
 

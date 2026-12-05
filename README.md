@@ -24,6 +24,24 @@ npm run dev                      # http://localhost:3000
 | `API_URL` | Where the backend runs. Default `http://localhost:5000`. Server-side only. |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Optional. A Google OAuth **Web** client id turns on "Continue with Google". The backend must accept the same id. |
 
+### When it doesn't work
+
+While `npm run dev` runs, the app checks its own setup: if the backend can't be
+reached or isn't healthy, a toast names the problem and the fix (with **Check
+again**), and both terminals print it. You can also open
+<http://localhost:3000/api/setup-check>. What it catches:
+
+- **The backend isn't running**, or `API_URL` points at the wrong port.
+- **macOS AirPlay Receiver holds port 5000** (on by default on a new Mac), so
+  `localhost:5000` never reaches the backend. Turn it off in System Settings →
+  General → AirDrop & Handoff, or run the backend on `PORT=5001` and set
+  `API_URL=http://localhost:5001` here.
+- **The backend can't reach the database:** check `DATABASE_URL` in its `.env`.
+- **The Prisma client is out of date** after a pull: `npx prisma generate` in the
+  backend, then restart it.
+
+On a new machine, also run `npx playwright install chromium` once before `npm run test:e2e`.
+
 ## How it is put together
 
 ```
