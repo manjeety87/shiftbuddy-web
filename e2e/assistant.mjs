@@ -117,6 +117,8 @@ const panel = () => page.getByRole("region", { name: "Assistant" });
 const shot = async (name, target = page) => SHOTS && target.screenshot({ path: `${SHOTS}/${name}.png` });
 /** Says something once the assistant is listening, and waits for the answer to arrive */
 const say = async (text, target = page) => {
+  // One request per tap: the mic is tapped for each thing said (the last Talk: over a shift's panel it's the pill's)
+  if (!(await target.evaluate(() => window.__listening))) await target.getByRole("region", { name: "Assistant" }).getByRole("button", { name: "Talk" }).last().click();
   await target.waitForFunction(() => window.__listening === true, null, { timeout: REPLY_MS });
   const before = await target.evaluate(() => window.__spoken.length);
   heard.push(text);
@@ -170,6 +172,7 @@ try {
     ["add a boathouse shift next friday", turn("Boathouse, 8 to 2. Should I add it?", { pending: card(dayAt(10, 8), dayAt(10, 14)) })],
     ["is now 2 to 10", turn("Should I change it to 2 to 10?", { pending: { type: "editShift", shiftId: later.id, jobId: boathouse.id, startTime: dayAt(3, 14), endTime: dayAt(3, 22), allowOverlap: false, preview: { before: { ...badge, startTime: later.startTime, endTime: later.endTime }, after: { ...badge, startTime: dayAt(3, 14), endTime: dayAt(3, 22) }, overlaps: [] } } })],
     ["i don't have a shift", turn("Should I take it off your schedule?", { pending: { type: "removeShifts", shiftIds: [later.id], preview: { shifts: [{ ...badge, startTime: later.startTime, endTime: later.endTime, missed: false }] } } })],
+    ["add a boathouse shift on the weekend", turn("Boathouse, 10 to 12. Should I add it?", { pending: card(dayAt(12, 10), dayAt(12, 12)) })],
     ["when is my next shift", turn(`Your next shift is at Boathouse on ${weekday}, 9 to 5.`)],
   ];
   const scriptGemini = async (target) => {
@@ -207,7 +210,6 @@ try {
     if (!/kal|shift|confirm|add/i.test(reply)) throw new Error(`reply: ${reply}`);
     await panel().getByRole("region", { name: "New shift" }).waitFor();
     await panel().getByRole("button", { name: "Add shift" }).waitFor();
-    await panel().getByText("Say “yes”, or").waitFor();
     const shifts = await api("get", "/shifts");
     if (shifts.length !== 1) throw new Error(`${shifts.length} shifts before the yes`);
     await shot("ai2-card");
@@ -222,6 +224,12 @@ try {
     await panel().getByRole("button", { name: "Undo" }).waitFor();
     if ((await api("get", "/shifts")).length !== 2) throw new Error("the shift was not saved");
     await shot("ai3-saved");
+  });
+
+  await step("after a spoken reply the mic is off until Talk is tapped again", async () => {
+    await page.waitForTimeout(500);
+    if (await page.evaluate(() => window.__listening)) throw new Error("listening again by itself");
+    await panel().getByRole("button", { name: "Talk" }).waitFor();
   });
 
   await step("Undo takes the shift back out", async () => {
@@ -249,13 +257,13 @@ try {
     await page.waitForURL(/\/calendar/);
   });
 
-  await step(`“show my ${weekday} shift” opens that shift’s panel; the assistant shrinks to a pill and keeps listening`, async () => {
+  await step(`“show my ${weekday} shift” opens that shift’s panel; the assistant shrinks to a pill`, async () => {
     await say(`please show my shift on ${weekday}`);
     const sheet = page.locator("dialog[open]").last();
     await sheet.getByRole("heading", { name: /Shift|Boathouse/ }).first().waitFor();
     const pill = sheet.getByRole("region", { name: "Assistant" });
     await pill.waitFor();
-    await pill.getByRole("button", { name: "Stop listening" }).waitFor();
+    await pill.getByRole("button", { name: "Talk" }).waitFor();
     await page.waitForTimeout(400);
     await shot("ai4-shift-open");
     // Above the panel's dimmed backdrop, so it can be used
@@ -270,16 +278,28 @@ try {
     await panel().waitFor();
   });
 
-  await step("typing works the same way, and the Save button saves", async () => {
-    await panel().getByRole("button", { name: "Stop listening" }).click();
+  await step("typing gets a reply in the chat only, never spoken; Save on a typed card is silent", async () => {
     await panel().getByText("Tap the mic and talk, or type.").waitFor();
     const before = await page.evaluate(() => window.__spoken.length);
     await panel().getByLabel("Message").fill("add a Boathouse shift next Friday 8 to 2");
     await panel().getByLabel("Message").press("Enter");
-    await page.waitForFunction((count) => window.__spoken.length > count, before, { timeout: REPLY_MS });
-    await panel().getByRole("button", { name: "Add shift" }).click();
+    await panel().getByRole("button", { name: "Add shift" }).click({ timeout: REPLY_MS });
     await panel().getByText("Shift added.").waitFor();
+    await page.waitForTimeout(500);
+    if ((await page.evaluate(() => window.__spoken.length)) !== before) throw new Error(`spoken: ${await page.evaluate(() => window.__spoken.at(-1))}`);
     if ((await api("get", "/shifts")).length !== 2) throw new Error("the Save button did not save");
+  });
+
+  await step("typing while the mic is open stops listening and the reply is not spoken", async () => {
+    await panel().getByRole("button", { name: "Talk" }).click();
+    await page.waitForFunction(() => window.__listening === true);
+    const before = await page.evaluate(() => window.__spoken.length);
+    await panel().getByLabel("Message").fill("when is my next shift");
+    await panel().getByLabel("Message").press("Enter");
+    await panel().getByText(/Your next shift is at Boathouse/).waitFor({ timeout: REPLY_MS });
+    await page.waitForTimeout(500);
+    if (await page.evaluate(() => window.__listening)) throw new Error("still listening");
+    if ((await page.evaluate(() => window.__spoken.length)) !== before) throw new Error("the typed reply was spoken");
   });
 
   // An earlier "Undone" is already on screen, so wait for one more
@@ -317,11 +337,20 @@ try {
     if (!(await api("get", "/shifts")).some((shift) => shift.startTime === later.startTime)) throw new Error("not back");
   });
 
-  await step("replies can be silenced (kept), and there's no language to pick — it follows what was said", async () => {
-    await panel().getByRole("button", { name: "Stop reading replies aloud" }).click();
-    if ((await page.evaluate(() => localStorage.getItem("shiftbuddy.assistantVoice"))) !== "off") throw new Error("not kept");
+  await step("Save on a card from a spoken request is spoken", async () => {
+    await say("add a boathouse shift on the weekend");
+    const before = await page.evaluate(() => window.__spoken.length);
+    await panel().getByRole("button", { name: "Add shift" }).click();
+    await panel().getByText("Shift added.").waitFor();
+    await page.waitForFunction((count) => window.__spoken.length > count, before, { timeout: REPLY_MS });
+    const last = await page.evaluate(() => window.__spoken.at(-1));
+    if (last !== "Shift added.") throw new Error(`spoken: ${last}`);
+    await undoLatest();
+  });
+
+  await step("no global voice switch and no language switch", async () => {
+    if (await panel().getByRole("button", { name: /Read replies aloud|Stop reading replies aloud/ }).count()) throw new Error("the global voice switch is still there");
     if (await panel().getByRole("radio", { name: "हिन्दी" }).count()) throw new Error("a language switch is back");
-    await panel().getByRole("button", { name: "Read replies aloud" }).click();
   });
 
   await step("a failing service shows why, offers Try again, and stops listening", async () => {
@@ -358,8 +387,7 @@ try {
     await region.getByText("Tap the mic and talk, or type.").waitFor();
     await small.waitForTimeout(1000);
     if (await small.evaluate(() => window.__listening)) throw new Error("listening as it opened");
-    await region.getByRole("button", { name: "Talk" }).click();
-    const reply = await say("when is my next shift?", small);
+    const reply = await say("when is my next shift?", small); // say() taps Talk
     if (!reply) throw new Error("no reply");
     const wide = await small.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     if (wide) throw new Error("the page scrolls sideways");

@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { createPortal } from "react-dom";
 import { confirmProposal, getAssistantMemory, keepConversation, refreshAfterLostReply, sendToAssistant, transcribeRecording, type AssistantAction, type AssistantTurn, type AssistantPage, type HistoryLine, type KeptLine, type Proposal, type Saved } from "@/lib/assistant";
 import { clearShiftMissed } from "@/lib/missedShifts";
-import { setPreference, usePreference } from "@/lib/preferences";
 import { closeAllSheets, openNewShift, openSheet } from "@/lib/sheets";
 import { deleteShift } from "@/lib/shifts";
 import { AssistantPanel, type Message } from "./AssistantPanel";
@@ -15,7 +14,7 @@ import { canRecord, useRecorder } from "./recorder";
 import { speak, stopSpeaking } from "./speech";
 
 const PAGES: AssistantPage[] = ["home", "shifts", "calendar", "jobs", "timesheet", "sharing", "settings"];
-// Hands-free listening turns itself off after this long with nothing said and nothing waiting
+// An open mic turns itself off after this long with nothing said and nothing waiting
 const SLEEP_AFTER_MS = 30_000;
 // The kept conversation is written once things settle, not on every line of a reply
 const KEEP_DELAY_MS = 1500;
@@ -67,7 +66,6 @@ export function Assistant() {
   const { open } = useAssistantOpen();
   const router = useRouter();
   const pathname = usePathname();
-  const voice = usePreference("assistantVoice");
   const { features, toggle: setFeature } = useFeatureToggle();
   const remember = features.rememberChats;
   const [messages, setMessages] = useState<Message[]>([]);
@@ -75,7 +73,6 @@ export function Assistant() {
   const [memory, setMemory] = useState({ loaded: false, decided: true });
   const [pending, setPending] = useState<Proposal | null>(null);
   const [phase, setPhase] = useState<"idle" | "thinking" | "speaking">("idle");
-  const [handsFree, setHandsFree] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState("");
   const host = useSyncExternalStore(open ? subscribeToDialogs : subscribeToNothing, open ? topDialog : noDialog, noDialog);
@@ -87,10 +84,12 @@ export function Assistant() {
   const { start: startRecording, stop: stopListening, error: listenError, recording: hearing } = recorder;
 
   // Read inside async flows, where state from the render that started them is stale
-  const live = useRef({ messages, pending, handsFree, voice, listenError });
+  const live = useRef({ messages, pending });
   useEffect(() => {
-    live.current = { messages, pending, handsFree, voice, listenError };
+    live.current = { messages, pending };
   });
+  // Whether the waiting card came from a spoken request: its Save is then spoken too
+  const cardSpoken = useRef(false);
   // Ids follow the last line, so lines carried over from another visit never collide
   const add = useCallback((message: Omit<Message, "id">) => setMessages((list) => [...list, { ...message, id: (list.at(-1)?.id ?? 0) + 1 }]), []);
 
@@ -152,20 +151,13 @@ export function Assistant() {
 
   const startListening = useCallback(() => void startRecording(), [startRecording]);
 
-  /** After a reply: listening comes back on by itself in a hands-free conversation — not after a blocked microphone */
-  const resume = useCallback(() => {
-    setPhase("idle");
-    if (live.current.handsFree && !live.current.listenError) startListening();
-  }, [startListening]);
+  /** After a reply the mic stays off: one request per tap */
+  const settle = useCallback(() => setPhase("idle"), []);
 
-  const say = useCallback(
-    async (text: string) => {
-      if (live.current.voice !== "on") return;
-      setPhase("speaking");
-      await speak(text);
-    },
-    [],
-  );
+  const say = useCallback(async (text: string) => {
+    setPhase("speaking");
+    await speak(text);
+  }, []);
 
   /** Before a turn goes out: its own voice must not be heard as the next request */
   const beginTurn = useCallback((): HistoryLine[] => {
@@ -175,15 +167,17 @@ export function Assistant() {
     return live.current.messages.filter((line) => !line.failed).map(({ role, text: said }) => ({ role, text: said }));
   }, [stopListening]);
 
+  /** A spoken request gets a spoken reply; a typed one only a line in the chat */
   const finishTurn = useCallback(
-    async (turn: AssistantTurn) => {
-      add({ role: "assistant", text: turn.reply, saved: turn.saved ?? undefined });
+    async (turn: AssistantTurn, spoken: boolean) => {
+      add({ role: "assistant", text: turn.reply, speech: turn.speech ?? undefined, saved: turn.saved ?? undefined });
       setPending(turn.pending);
+      if (turn.pending) cardSpoken.current = spoken;
       turn.actions.forEach(runAction);
-      await say(turn.speech ?? turn.reply);
-      resume();
+      if (spoken) await say(turn.speech ?? turn.reply);
+      settle();
     },
-    [add, runAction, say, resume],
+    [add, runAction, say, settle],
   );
 
   const failTurn = useCallback(
@@ -196,15 +190,13 @@ export function Assistant() {
       } else {
         add({ role: "assistant", text: errorText(err), failed: true, retry });
       }
-      // A failing service isn't talked at in a loop: listening waits for a tap
-      setHandsFree(false);
       setPhase("idle");
     },
     [add],
   );
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, spoken = false) => {
       const message = text.trim();
       if (!message) return;
       const history = beginTurn();
@@ -214,7 +206,7 @@ export function Assistant() {
       add({ role: "user", text: message });
       setDraft("");
       try {
-        await finishTurn(await sendToAssistant({ message, history, pending: waiting, page }));
+        await finishTurn(await sendToAssistant({ message, history, pending: waiting, page }), spoken);
       } catch (err) {
         // A refusal changed nothing, so the card comes back; a lost reply may have saved it
         if (!isLost(err)) setPending(waiting);
@@ -234,15 +226,14 @@ export function Assistant() {
       } catch (err) {
         // Nothing was sent to the assistant yet, so nothing can have saved
         add({ role: "assistant", text: errorText(err), failed: true });
-        setHandsFree(false);
         setPhase("idle");
         return;
       }
-      // Nothing clear was said: keep listening
-      if (!heard) return resume();
-      await send(heard);
+      // Nothing clear was said: the mic waits for the next tap
+      if (!heard) return settle();
+      await send(heard, true);
     },
-    [add, beginTurn, send, resume],
+    [add, beginTurn, send, settle],
   );
 
   useEffect(() => {
@@ -251,13 +242,11 @@ export function Assistant() {
 
   const startTalking = useCallback(() => {
     stopSpeaking();
-    setHandsFree(true);
     setPhase("idle");
     startListening();
   }, [startListening]);
 
   const stopTalking = useCallback(() => {
-    setHandsFree(false);
     stopListening();
     stopSpeaking();
     setPhase((current) => (current === "speaking" ? "idle" : current));
@@ -279,7 +268,7 @@ export function Assistant() {
     [stopTalking],
   );
 
-  // Hands-free stops after a quiet stretch with nothing waiting: a forgotten open mic
+  // An open mic stops after a quiet stretch with nothing waiting: a forgotten open mic
   // shouldn't keep listening to the room
   useEffect(() => {
     if (!hearing || pending) return;
@@ -296,8 +285,8 @@ export function Assistant() {
       setPending(null);
       const text = savedText(saved);
       add({ role: "assistant", text, saved });
-      await say(text);
-      resume();
+      if (cardSpoken.current) await say(text);
+      settle();
     } catch (err) {
       add({ role: "assistant", text: errorText(err), failed: true });
     } finally {
@@ -331,7 +320,6 @@ export function Assistant() {
       listening={hearing}
       listenError={listenError}
       canListen={canRecord()}
-      voice={voice}
       draft={draft}
       saving={saving}
       onDraft={setDraft}
@@ -345,10 +333,6 @@ export function Assistant() {
       askToRemember={askToRemember}
       onRemember={chooseMemory}
       onUndo={(message) => void undo(message)}
-      onVoice={(next) => {
-        if (next === "off") stopSpeaking();
-        setPreference("assistantVoice", next);
-      }}
       onClose={closeAssistant}
     />,
     host ?? document.body,

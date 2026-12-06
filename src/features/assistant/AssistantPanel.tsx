@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Check, Maximize2, Mic, SquarePen, Square, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUp, Check, Maximize2, Mic, SquarePen, Square, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Button, Spinner } from "@/components/ui/Button";
 import type { Proposal, Saved } from "@/lib/assistant";
@@ -11,6 +11,8 @@ export interface Message {
   id: number;
   role: "user" | "assistant";
   text: string;
+  /** A Hinglish reply's Devanagari copy, for a Hindi voice to read */
+  speech?: string;
   /** The service failed; not sent back as part of the conversation */
   failed?: boolean;
   /** What to send again after a failure */
@@ -38,7 +40,6 @@ interface PanelProps {
   listening: boolean;
   listenError: ListenError | null;
   canListen: boolean;
-  voice: "on" | "off";
   draft: string;
   saving: boolean;
   onDraft: (text: string) => void;
@@ -52,7 +53,6 @@ interface PanelProps {
   askToRemember: boolean;
   onRemember: (keep: boolean) => void;
   onUndo: (message: Message) => void;
-  onVoice: (voice: "on" | "off") => void;
   onClose: () => void;
 }
 
@@ -112,7 +112,7 @@ function MicButton({ phase, listening, disabled, onMic, onStopSpeaking, size = "
  * the top so the panel stays readable — and keeps listening.
  */
 export function AssistantPanel(props: PanelProps) {
-  const { overDialog, messages, pending, phase, listening, listenError, canListen, voice, draft, saving } = props;
+  const { overDialog, messages, pending, phase, listening, listenError, canListen, draft, saving } = props;
   const [expanded, setExpanded] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   // The voice level goes to the parts that move with it: the header's bars and the mic (or the pill)
@@ -222,16 +222,6 @@ export function AssistantPanel(props: PanelProps) {
             <SquarePen aria-hidden className="size-4" />
           </button>
         )}
-        <button
-          type="button"
-          aria-label={voice === "on" ? "Stop reading replies aloud" : "Read replies aloud"}
-          title={voice === "on" ? "Replies are read aloud" : "Replies are silent"}
-          aria-pressed={voice === "on"}
-          onClick={() => props.onVoice(voice === "on" ? "off" : "on")}
-          className={`flex size-8 items-center justify-center rounded-full transition-[scale,background-color,color] duration-150 ease-out active:scale-90 ${listening ? "text-primary-foreground/80 pointer-fine:hover:bg-primary-foreground/15 pointer-fine:hover:text-primary-foreground" : "text-muted-foreground pointer-fine:hover:bg-hover pointer-fine:hover:text-foreground"}`}
-        >
-          {voice === "on" ? <Volume2 aria-hidden className="size-4" /> : <VolumeX aria-hidden className="size-4" />}
-        </button>
         <button
           type="button"
           aria-label="Close the assistant"
