@@ -65,12 +65,17 @@ export function useRecorder({ onRecording }: { onRecording: (audio: Blob) => voi
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<ListenError | null>(null);
   const session = useRef<{ end: (send: boolean) => void } | null>(null);
+  // Each start gets a number; a stop (or a newer start) while the mic is still being granted makes it stale
+  const attempt = useRef(0);
   const latestRecording = useRef(onRecording);
   useEffect(() => {
     latestRecording.current = onRecording;
   });
 
-  const stop = useCallback(() => session.current?.end(false), []);
+  const stop = useCallback(() => {
+    attempt.current++;
+    session.current?.end(false);
+  }, []);
 
   const start = useCallback(async () => {
     if (!canRecord()) {
@@ -79,11 +84,17 @@ export function useRecorder({ onRecording }: { onRecording: (audio: Blob) => voi
     }
     session.current?.end(false);
     setError(null);
+    const mine = ++attempt.current;
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch (err) {
-      setError((err as DOMException).name === "NotFoundError" ? "no-mic" : "blocked");
+      if (mine === attempt.current) setError((err as DOMException).name === "NotFoundError" ? "no-mic" : "blocked");
+      return;
+    }
+    // Stopped (they typed, or closed it) while the mic was being granted: it doesn't come on after all
+    if (mine !== attempt.current) {
+      stream.getTracks().forEach((track) => track.stop());
       return;
     }
 

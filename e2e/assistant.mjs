@@ -87,10 +87,11 @@ const fakeVoice = () => {
           utterance.onend?.();
         }, window.__slowVoice ? 3000 : 80);
       },
+      // __dropEnd: like a Chrome that never reports the end of what it was reading
       cancel: () => {
         const reading = window.__reading;
         window.__reading = null;
-        reading?.onend?.();
+        if (!window.__dropEnd) reading?.onend?.();
       },
       getVoices: () => [],
     },
@@ -420,6 +421,68 @@ try {
     const before = await spokenCount();
     await readAloud().last().click();
     await page.waitForFunction((count) => window.__spoken.length > count, before);
+  });
+
+  await step("reading a reply aloud turns the mic off, so its voice isn't heard as a request", async () => {
+    await panel().getByRole("button", { name: "Talk" }).click();
+    await page.waitForFunction(() => window.__listening === true);
+    await readAloud().last().click();
+    await page.waitForTimeout(300);
+    if (await page.evaluate(() => window.__listening)) throw new Error("still listening while it reads");
+  });
+
+  await step("Save while the mic is open turns it off before saying it", async () => {
+    await say("add a boathouse shift on the weekend");
+    await panel().getByRole("button", { name: "Talk" }).click();
+    await page.waitForFunction(() => window.__listening === true);
+    const before = await spokenCount();
+    await panel().getByRole("button", { name: "Add shift" }).click();
+    await page.waitForFunction((count) => window.__spoken.length > count, before, { timeout: REPLY_MS });
+    if (await page.evaluate(() => window.__listening)) throw new Error("still listening while it says Shift added.");
+    await undoLatest();
+  });
+
+  await step("Stop works even when the browser never reports the end", async () => {
+    await slowVoice(true);
+    await page.evaluate(() => (window.__dropEnd = true));
+    await readAloud().last().click();
+    await stopReading().click();
+    await stopReading().waitFor({ state: "detached", timeout: 1000 });
+    await page.evaluate(() => (window.__dropEnd = false));
+    await slowVoice(false);
+  });
+
+  await step("a spoken reply that arrives after closing is not read aloud", async () => {
+    await panel().getByRole("button", { name: "Talk" }).click();
+    await page.waitForFunction(() => window.__listening === true);
+    const before = await spokenCount();
+    const asked = page.waitForRequest("**/api/assistant/messages");
+    heard.push("when is my next shift");
+    await page.evaluate(() => window.__speak());
+    await asked;
+    await panel().getByLabel("Message").focus();
+    await page.keyboard.press("Escape");
+    await panel().waitFor({ state: "detached" });
+    await page.waitForTimeout(1500);
+    if ((await spokenCount()) !== before) throw new Error(`spoken with the panel closed: ${await page.evaluate(() => window.__spoken.at(-1))}`);
+    await page.keyboard.press("Control+j");
+    await panel().waitFor();
+  });
+
+  await step("tapping Talk and then typing before the mic is allowed leaves it off", async () => {
+    // A permission prompt (or a slow microphone): the mic is granted a second after the tap
+    await page.evaluate(() => {
+      const media = navigator.mediaDevices;
+      window.__getUserMedia = media.getUserMedia.bind(media);
+      media.getUserMedia = (constraints) => new Promise((resolve) => setTimeout(resolve, 1000)).then(() => window.__getUserMedia(constraints));
+    });
+    await panel().getByRole("button", { name: "Talk" }).click();
+    await panel().getByLabel("Message").fill("when is my next shift");
+    await panel().getByLabel("Message").press("Enter");
+    await page.waitForTimeout(2000);
+    const listening = await page.evaluate(() => window.__listening);
+    await page.evaluate(() => (navigator.mediaDevices.getUserMedia = window.__getUserMedia));
+    if (listening) throw new Error("the mic came on after typing");
   });
 
   await step("a failing service shows why, offers Try again, and stops listening", async () => {

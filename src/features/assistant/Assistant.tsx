@@ -86,9 +86,9 @@ export function Assistant() {
   const { start: startRecording, stop: stopListening, error: listenError, recording: hearing } = recorder;
 
   // Read inside async flows, where state from the render that started them is stale
-  const live = useRef({ messages, pending });
+  const live = useRef({ messages, pending, open });
   useEffect(() => {
-    live.current = { messages, pending };
+    live.current = { messages, pending, open };
   });
   // Whether the waiting card came from a spoken request: its Save is then spoken too
   const cardSpoken = useRef(false);
@@ -170,18 +170,24 @@ export function Assistant() {
     setReading((current) => (current === id ? null : current));
   }, []);
 
+  /** Speaks a reply — never with the panel closed, and never into an open mic (it would hear itself as the next request) */
   const say = useCallback(
     async (id: number, text: string) => {
+      if (!live.current.open) return;
+      stopListening();
       setPhase("speaking");
       await read(id, text);
     },
-    [read],
+    [read, stopListening],
   );
 
   /** A reply's speaker: reads it, or stops it while it reads (another line being read stops first) */
   const readAloud = (message: Message) => {
+    stopListening();
     stopSpeaking();
-    if (reading !== message.id) void read(message.id, message.speech ?? message.text);
+    // Stop shows as stopped at once: some browsers never report the end of a cancelled reading
+    if (reading === message.id) setReading(null);
+    else void read(message.id, message.speech ?? message.text);
   };
 
   /** Before a turn goes out: its own voice must not be heard as the next request */
