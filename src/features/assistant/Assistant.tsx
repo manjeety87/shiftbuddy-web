@@ -270,14 +270,13 @@ export function Assistant() {
     setMessages([]);
   };
 
-  // Opening by a mic button starts the conversation; closing ends listening and speech
+  // It opens ready to type (the mic starts only from its button); closing ends listening and speech
   useEffect(
     () =>
       onAssistantOpenChange((next) => {
-        if (next.open && next.listen && canRecord()) startTalking();
         if (!next.open) stopTalking();
       }),
-    [startTalking, stopTalking],
+    [stopTalking],
   );
 
   // Hands-free stops after a quiet stretch with nothing waiting: a forgotten open mic

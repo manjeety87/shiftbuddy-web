@@ -2,17 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 
-// Whether the assistant is open, and whether it should start listening as it opens.
-// Anything can open it (the sidebar, the phone's button, Ctrl/⌘ J); `Assistant` in the
-// app shell draws it.
+// Whether the assistant is open. Anything can open it (the sidebar, the phone's button,
+// Ctrl/⌘ J); `Assistant` in the app shell draws it. It always opens ready to type: the
+// microphone starts only from the mic button inside it.
 
 interface OpenState {
   open: boolean;
-  /** Opened by a mic button: listening starts at once. Opened to type: it doesn't. */
-  listen: boolean;
 }
 
-let state: OpenState = { open: false, listen: false };
+let state: OpenState = { open: false };
 const listeners = new Set<() => void>();
 
 const publish = (next: OpenState) => {
@@ -20,8 +18,8 @@ const publish = (next: OpenState) => {
   listeners.forEach((listener) => listener());
 };
 
-export const openAssistant = (listen = true) => publish({ open: true, listen });
-export const closeAssistant = () => publish({ open: false, listen: false });
+export const openAssistant = () => publish({ open: true });
+export const closeAssistant = () => publish({ open: false });
 export const toggleAssistant = () => (state.open ? closeAssistant() : openAssistant());
 
 const subscribe = (listener: () => void) => {
@@ -31,7 +29,7 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-const CLOSED: OpenState = { open: false, listen: false };
+const CLOSED: OpenState = { open: false };
 
 export const useAssistantOpen = () => useSyncExternalStore(subscribe, () => state, () => CLOSED);
 

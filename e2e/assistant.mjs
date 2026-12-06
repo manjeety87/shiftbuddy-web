@@ -188,12 +188,15 @@ try {
   // The welcome slides would sit over everything on a new account
   await page.addInitScript(() => localStorage.setItem("shiftbuddy.welcomeSeen", "yes"));
 
-  await step("Ctrl J opens the assistant listening, with examples to start from", async () => {
+  await step("Ctrl J opens the assistant ready to type, the mic off, with examples to start from", async () => {
     await page.goto(`${BASE}/home`);
     await page.getByRole("heading", { name: /Good (morning|afternoon|evening)/ }).waitFor();
     await page.keyboard.press("Control+j");
     await panel().waitFor();
-    await panel().getByText("Listening…").waitFor();
+    await panel().getByText("Tap the mic and talk, or type.").waitFor();
+    await page.waitForTimeout(1000); // the mic opens asynchronously: give it the time it would take
+    if (await page.evaluate(() => window.__listening)) throw new Error("listening as it opened");
+    await page.waitForFunction(() => document.activeElement?.id === "assistant-input");
     await panel().getByRole("button", { name: "Kal 9 se 5 ki shift hai" }).waitFor();
     await page.waitForTimeout(400);
     await shot("ai1-open");
@@ -340,7 +343,7 @@ try {
     await panel().waitFor({ state: "detached" });
   });
 
-  await step("phone: a mic button above the tabs opens it, and nothing runs off the screen", async () => {
+  await step("phone: the button above the tabs opens it ready to type; the mic starts only on Talk", async () => {
     const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ["microphone"] });
     await signIn(phone);
     await phone.addInitScript(fakeVoice);
@@ -352,7 +355,10 @@ try {
     await small.goto(`${BASE}/home`);
     await small.getByRole("button", { name: "Assistant" }).click();
     const region = small.getByRole("region", { name: "Assistant" });
-    await region.getByText("Listening…").waitFor();
+    await region.getByText("Tap the mic and talk, or type.").waitFor();
+    await small.waitForTimeout(1000);
+    if (await small.evaluate(() => window.__listening)) throw new Error("listening as it opened");
+    await region.getByRole("button", { name: "Talk" }).click();
     const reply = await say("when is my next shift?", small);
     if (!reply) throw new Error("no reply");
     const wide = await small.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
