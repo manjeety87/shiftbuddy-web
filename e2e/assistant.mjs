@@ -77,11 +77,21 @@ const fakeVoice = () => {
   window.__spoken = [];
   Object.defineProperty(window, "speechSynthesis", {
     value: {
+      // A slow voice (__slowVoice) keeps reading long enough to be stopped; cancel ends what is being read
       speak: (utterance) => {
         window.__spoken.push(utterance.text);
-        setTimeout(() => utterance.onend?.(), 80);
+        window.__reading = utterance;
+        setTimeout(() => {
+          if (window.__reading !== utterance) return;
+          window.__reading = null;
+          utterance.onend?.();
+        }, window.__slowVoice ? 3000 : 80);
       },
-      cancel: () => {},
+      cancel: () => {
+        const reading = window.__reading;
+        window.__reading = null;
+        reading?.onend?.();
+      },
       getVoices: () => [],
     },
   });
@@ -351,6 +361,65 @@ try {
   await step("no global voice switch and no language switch", async () => {
     if (await panel().getByRole("button", { name: /Read replies aloud|Stop reading replies aloud/ }).count()) throw new Error("the global voice switch is still there");
     if (await panel().getByRole("radio", { name: "हिन्दी" }).count()) throw new Error("a language switch is back");
+  });
+
+  const readAloud = () => panel().getByRole("button", { name: "Read aloud" });
+  const stopReading = () => panel().getByRole("button", { name: "Stop reading" });
+  const spokenCount = () => page.evaluate(() => window.__spoken.length);
+  const slowVoice = (on) => page.evaluate((value) => (window.__slowVoice = value), on);
+
+  await step("a reply's speaker reads it, and becomes Stop while it reads", async () => {
+    await slowVoice(true);
+    const before = await spokenCount();
+    await readAloud().last().click();
+    await page.waitForFunction((count) => window.__spoken.length === count + 1, before);
+    const last = await page.evaluate(() => window.__spoken.at(-1));
+    if (last !== "Shift added.") throw new Error(`read: ${last}`);
+    await stopReading().waitFor();
+    await stopReading().click();
+    await stopReading().waitFor({ state: "detached" });
+    await slowVoice(false);
+  });
+
+  await step("a second speaker stops the first and reads its own", async () => {
+    await slowVoice(true);
+    const before = await spokenCount();
+    await readAloud().nth(0).click();
+    await stopReading().waitFor();
+    await readAloud().nth(0).click(); // the first is now Stop reading, so this is the second reply's speaker
+    await page.waitForFunction((count) => window.__spoken.length === count + 2, before);
+    if ((await stopReading().count()) !== 1) throw new Error(`${await stopReading().count()} Stop reading buttons`);
+    await stopReading().click();
+    await stopReading().waitFor({ state: "detached" });
+    await slowVoice(false);
+  });
+
+  await step("a Hinglish reply is read from its Devanagari copy", async () => {
+    await panel().locator("li", { hasText: /Ho gaya, shift add kar di/ }).getByRole("button", { name: "Read aloud" }).click();
+    await page.waitForFunction(() => /हो गया/.test(window.__spoken.at(-1) ?? ""));
+  });
+
+  await step("closing while it reads stops it", async () => {
+    await slowVoice(true);
+    await readAloud().last().click();
+    await stopReading().waitFor();
+    await panel().getByLabel("Message").focus();
+    await page.keyboard.press("Escape");
+    await panel().waitFor({ state: "detached" });
+    await page.keyboard.press("Control+j");
+    await panel().waitFor();
+    if (await stopReading().count()) throw new Error("still shows Stop reading");
+    await slowVoice(false);
+  });
+
+  await step("a conversation carried over from another visit can still be read aloud", async () => {
+    await page.reload();
+    // The sidebar's button, which waits for the page to be ready (a key press right after a reload can land before it is)
+    await page.getByRole("button", { name: "Assistant" }).first().click();
+    await panel().getByText("Undone").first().waitFor();
+    const before = await spokenCount();
+    await readAloud().last().click();
+    await page.waitForFunction((count) => window.__spoken.length > count, before);
   });
 
   await step("a failing service shows why, offers Try again, and stops listening", async () => {

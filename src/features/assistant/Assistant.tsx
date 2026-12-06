@@ -75,6 +75,8 @@ export function Assistant() {
   const [phase, setPhase] = useState<"idle" | "thinking" | "speaking">("idle");
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState("");
+  // The line being read aloud: its speaker shows Stop
+  const [reading, setReading] = useState<number | null>(null);
   const host = useSyncExternalStore(open ? subscribeToDialogs : subscribeToNothing, open ? topDialog : noDialog, noDialog);
 
   const sendVoiceRef = useRef<(audio: Blob) => void>(() => {});
@@ -90,8 +92,15 @@ export function Assistant() {
   });
   // Whether the waiting card came from a spoken request: its Save is then spoken too
   const cardSpoken = useRef(false);
-  // Ids follow the last line, so lines carried over from another visit never collide
-  const add = useCallback((message: Omit<Message, "id">) => setMessages((list) => [...list, { ...message, id: (list.at(-1)?.id ?? 0) + 1 }]), []);
+  // Ids follow the last line, so lines carried over from another visit never collide. Known
+  // at once (not only inside the update), so a reply can be read aloud as it is added.
+  const lastId = useRef(0);
+  const add = useCallback((message: Omit<Message, "id">) => {
+    const id = Math.max(lastId.current, live.current.messages.at(-1)?.id ?? 0) + 1;
+    lastId.current = id;
+    setMessages((list) => [...list, { ...message, id }]);
+    return id;
+  }, []);
 
   // Carry on where they stopped, when they keep chats (on the account: any device)
   useEffect(() => {
@@ -154,10 +163,26 @@ export function Assistant() {
   /** After a reply the mic stays off: one request per tap */
   const settle = useCallback(() => setPhase("idle"), []);
 
-  const say = useCallback(async (text: string) => {
-    setPhase("speaking");
+  /** Reads one line aloud (its Devanagari copy when it has one); its speaker shows Stop until it ends or is cut off */
+  const read = useCallback(async (id: number, text: string) => {
+    setReading(id);
     await speak(text);
+    setReading((current) => (current === id ? null : current));
   }, []);
+
+  const say = useCallback(
+    async (id: number, text: string) => {
+      setPhase("speaking");
+      await read(id, text);
+    },
+    [read],
+  );
+
+  /** A reply's speaker: reads it, or stops it while it reads (another line being read stops first) */
+  const readAloud = (message: Message) => {
+    stopSpeaking();
+    if (reading !== message.id) void read(message.id, message.speech ?? message.text);
+  };
 
   /** Before a turn goes out: its own voice must not be heard as the next request */
   const beginTurn = useCallback((): HistoryLine[] => {
@@ -170,11 +195,11 @@ export function Assistant() {
   /** A spoken request gets a spoken reply; a typed one only a line in the chat */
   const finishTurn = useCallback(
     async (turn: AssistantTurn, spoken: boolean) => {
-      add({ role: "assistant", text: turn.reply, speech: turn.speech ?? undefined, saved: turn.saved ?? undefined });
+      const id = add({ role: "assistant", text: turn.reply, speech: turn.speech ?? undefined, saved: turn.saved ?? undefined });
       setPending(turn.pending);
       if (turn.pending) cardSpoken.current = spoken;
       turn.actions.forEach(runAction);
-      if (spoken) await say(turn.speech ?? turn.reply);
+      if (spoken) await say(id, turn.speech ?? turn.reply);
       settle();
     },
     [add, runAction, say, settle],
@@ -249,6 +274,7 @@ export function Assistant() {
   const stopTalking = useCallback(() => {
     stopListening();
     stopSpeaking();
+    setReading(null);
     setPhase((current) => (current === "speaking" ? "idle" : current));
   }, [stopListening]);
 
@@ -284,8 +310,8 @@ export function Assistant() {
       const saved = await confirmProposal(pending);
       setPending(null);
       const text = savedText(saved);
-      add({ role: "assistant", text, saved });
-      if (cardSpoken.current) await say(text);
+      const id = add({ role: "assistant", text, saved });
+      if (cardSpoken.current) await say(id, text);
       settle();
     } catch (err) {
       add({ role: "assistant", text: errorText(err), failed: true });
@@ -327,6 +353,8 @@ export function Assistant() {
       onMic={() => (hearing ? stopTalking() : startTalking())}
       // Cutting the voice off ends `say`, and the turn carries on from there
       onStopSpeaking={stopSpeaking}
+      reading={reading}
+      onReadAloud={readAloud}
       onSave={() => void save()}
       onDismissCard={() => setPending(null)}
       onNewChat={startOver}

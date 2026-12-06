@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowUp, Check, Maximize2, Mic, SquarePen, Square, X } from "lucide-react";
+import { ArrowUp, Check, Maximize2, Mic, SquarePen, Square, Volume2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Button, Spinner } from "@/components/ui/Button";
 import type { Proposal, Saved } from "@/lib/assistant";
 import { ProposalCard } from "./ProposalCard";
-import { useMicLevel, type ListenError } from "./speech";
+import { canSpeak, useMicLevel, type ListenError } from "./speech";
 
 export interface Message {
   id: number;
@@ -46,6 +46,9 @@ interface PanelProps {
   onSend: (text: string) => void;
   onMic: () => void;
   onStopSpeaking: () => void;
+  /** The reply being read aloud (its speaker shows Stop) */
+  reading: number | null;
+  onReadAloud: (message: Message) => void;
   onSave: () => void;
   onDismissCard: () => void;
   onNewChat: () => void;
@@ -262,7 +265,20 @@ export function AssistantPanel(props: PanelProps) {
                 </li>
               ) : (
                 <li key={message.id} className="max-w-[92%] text-sm">
-                  <p className={message.failed ? "text-destructive-ink" : ""}>{message.text}</p>
+                  <div className="flex items-start gap-1.5">
+                    <p className={`min-w-0 flex-1 ${message.failed ? "text-destructive-ink" : ""}`}>{message.text}</p>
+                    {!message.failed && canSpeak() && (
+                      <button
+                        type="button"
+                        aria-label={props.reading === message.id ? "Stop reading" : "Read aloud"}
+                        title={props.reading === message.id ? "Stop reading" : "Read aloud"}
+                        onClick={() => props.onReadAloud(message)}
+                        className="-mt-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[scale,background-color,color] duration-150 ease-out active:scale-90 pointer-fine:hover:bg-hover pointer-fine:hover:text-foreground"
+                      >
+                        {props.reading === message.id ? <Square aria-hidden className="size-3 fill-current" /> : <Volume2 aria-hidden className="size-3.5" />}
+                      </button>
+                    )}
+                  </div>
                   {message.failed && message.retry && (
                     <button type="button" onClick={() => props.onSend(message.retry!)} className="mt-1 text-sm font-medium text-primary pointer-fine:hover:underline">
                       Try again
