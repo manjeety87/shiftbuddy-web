@@ -136,6 +136,8 @@ export interface KeptLine {
     id: number;
     role: 'user' | 'assistant';
     text: string;
+    /** A Hinglish reply's Devanagari copy: read by a Hindi voice on a later visit too */
+    speech?: string;
     saved?: Saved;
     undone?: boolean;
 }

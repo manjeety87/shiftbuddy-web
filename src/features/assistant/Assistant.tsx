@@ -125,7 +125,7 @@ export function Assistant() {
     if (!remember || !memory.loaded) return;
     const timer = setTimeout(() => {
       // A failure is noise on another day; the card and errors are never kept
-      const lines: KeptLine[] = messages.filter((line) => !line.failed).map(({ id, role, text, saved, undone }) => ({ id, role, text, saved, undone }));
+      const lines: KeptLine[] = messages.filter((line) => !line.failed).map(({ id, role, text, speech, saved, undone }) => ({ id, role, text, speech, saved, undone }));
       keepConversation(lines).catch(() => {
         // Not kept this time; the next line tries again
       });

@@ -432,6 +432,9 @@ try {
     const before = await spokenCount();
     await readAloud().last().click();
     await page.waitForFunction((count) => window.__spoken.length > count, before);
+    // A Hinglish reply from that visit is still read from its Devanagari copy
+    await panel().locator("li", { hasText: /Ho gaya, shift add kar di/ }).getByRole("button", { name: "Read aloud" }).first().click();
+    await page.waitForFunction(() => /हो गया/.test(window.__spoken.at(-1) ?? ""));
   });
 
   await step("reading a reply aloud turns the mic off, so its voice isn't heard as a request", async () => {
