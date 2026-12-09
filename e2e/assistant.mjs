@@ -382,6 +382,14 @@ try {
     await slowVoice(false);
   });
 
+  await step("the speaker is a 44px touch target", async () => {
+    const box = await readAloud().last().boundingBox();
+    if (box.width < 32 || box.height < 32) throw new Error(`visible button ${box.width}×${box.height}`);
+    // The touch area reaches 6px past the circle on every side: 32 + 12 = 44
+    const hit = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('button[aria-label="Read aloud"]'), { x: box.x + box.width + 5, y: box.y + box.height / 2 });
+    if (!hit) throw new Error("a tap 5px outside the circle missed the button");
+  });
+
   await step("a second speaker stops the first and reads its own", async () => {
     await slowVoice(true);
     const before = await spokenCount();

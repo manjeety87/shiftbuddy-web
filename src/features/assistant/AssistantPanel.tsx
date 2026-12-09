@@ -273,9 +273,9 @@ export function AssistantPanel(props: PanelProps) {
                         aria-label={props.reading === message.id ? "Stop reading" : "Read aloud"}
                         title={props.reading === message.id ? "Stop reading" : "Read aloud"}
                         onClick={() => props.onReadAloud(message)}
-                        className="-mt-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[scale,background-color,color] duration-150 ease-out active:scale-90 pointer-fine:hover:bg-hover pointer-fine:hover:text-foreground"
+                        className="relative -mt-1.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[scale,background-color,color] duration-150 ease-out after:absolute after:-inset-1.5 after:content-[''] active:scale-90 pointer-fine:hover:bg-hover pointer-fine:hover:text-foreground"
                       >
-                        {props.reading === message.id ? <Square aria-hidden className="size-3 fill-current" /> : <Volume2 aria-hidden className="size-3.5" />}
+                        {props.reading === message.id ? <Square aria-hidden className="size-3.5 fill-current" /> : <Volume2 aria-hidden className="size-4" />}
                       </button>
                     )}
                   </div>
