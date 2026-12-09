@@ -1,4 +1,10 @@
 import { api } from './api';
+import { createChangeSignal } from './changeSignal';
+
+// Fired when the assistant shares or stops sharing, so the Sharing page shows it
+const sharesChanged = createChangeSignal();
+export const emitSharesChanged = sharesChanged.emit;
+export const useSharesChanged = sharesChanged.useChanged;
 
 export type ShareDuration = 'week' | 'month' | 'forever';
 

@@ -34,6 +34,9 @@ const savedText = (saved: Saved) => {
   if (saved.type === "editJob") return "Job changed.";
   if (saved.type === "deleteJob") return "Job deleted.";
   if (saved.type === "restoreJob") return "Job is back.";
+  if (saved.type === "shareSchedule") return "Schedule shared.";
+  if (saved.type === "stopSharing") return "Stopped sharing.";
+  if (saved.type === "restoreShare") return "Sharing again.";
   const added = saved.count === 1 ? "Shift added." : `${saved.count} shifts added.`;
   return saved.skipped ? `${added} ${saved.skipped} clashed with shifts you have and ${saved.skipped === 1 ? "was" : "were"} skipped.` : added;
 };

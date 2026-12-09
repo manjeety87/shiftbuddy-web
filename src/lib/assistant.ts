@@ -2,6 +2,7 @@ import type { MissedReason } from '../interfaces/shift.d';
 import { api } from './api';
 import { deviceTimeZone } from './dateUtils';
 import { emitJobsChanged } from './jobs';
+import { emitSharesChanged, type ShareDuration } from './shares';
 import { emitShiftsChanged } from './shiftEvents';
 import { emitTimesheetChanged } from './timesheet';
 
@@ -54,16 +55,25 @@ export type Proposal =
       }
     | { type: 'addJob'; job: { companyName: string; title: string; hourlyRate?: number; color?: string }; preview: JobBadge }
     | { type: 'editJob'; jobId: string; changes: Record<string, unknown>; preview: { before: JobBadge; after: JobBadge } }
-    | { type: 'deleteJob'; jobId: string; preview: JobBadge & { upcomingShifts: number } };
+    | { type: 'deleteJob'; jobId: string; preview: JobBadge & { upcomingShifts: number } }
+    | {
+          type: 'shareSchedule';
+          email: string;
+          duration: ShareDuration;
+          /** `already`: they share with this address now, and this changes how long */
+          preview: { email: string; name: string | null; until: string | null; already: boolean };
+      }
+    | { type: 'stopSharing'; shareId: string; preview: { email: string; name: string | null; until: string | null } };
 
 export interface Saved {
-    /** restoreJob / undoHours: an Undo of deleteJob / logHours */
-    type: Proposal['type'] | 'restoreJob' | 'undoHours';
+    /** restoreJob / undoHours / restoreShare: an Undo of deleteJob / logHours / stopSharing */
+    type: Proposal['type'] | 'restoreJob' | 'undoHours' | 'restoreShare';
     count: number;
     shiftIds: string[];
     /** Several shifts at once: the ones that clashed and were left out */
     skipped: number;
     jobId?: string;
+    shareId?: string;
     /** What puts it back (sent to /assistant/confirm); added shifts are deleted instead */
     undo?: Record<string, unknown>;
 }
@@ -102,6 +112,7 @@ const announce = (saved: Saved | null) => {
     emitShiftsChanged();
     if (saved.type === 'logHours' || saved.type === 'undoHours') emitTimesheetChanged();
     if (saved.type.endsWith('Job')) emitJobsChanged();
+    if (saved.type === 'shareSchedule' || saved.type === 'stopSharing' || saved.type === 'restoreShare') emitSharesChanged();
 };
 
 export const sendToAssistant = async (input: { message: string; history: HistoryLine[]; pending: Proposal | null; page?: AssistantPage }): Promise<AssistantTurn> => {

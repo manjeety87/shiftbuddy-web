@@ -14,7 +14,7 @@ import { showAlert } from "@/lib/dialog";
 import { notify } from "@/lib/notify";
 import { getScheduleMessage, type ScheduleNameStyle, type ScheduleRange } from "@/lib/scheduleMessage";
 import { useUser } from "@/lib/session";
-import { formatShareExpiry, getIncomingShares, getOutgoingShares, SHARE_DURATIONS, shareShifts, stopSharing, type ShareDuration } from "@/lib/shares";
+import { formatShareExpiry, getIncomingShares, getOutgoingShares, SHARE_DURATIONS, shareShifts, stopSharing, useSharesChanged, type ShareDuration } from "@/lib/shares";
 import { useShiftsChanged } from "@/lib/shiftEvents";
 import { formatDuration } from "@/lib/shiftTime";
 import { openSheet } from "@/lib/sheets";
@@ -121,6 +121,8 @@ export function SharingPage() {
   const user = useUser();
   const { features, toggle } = useFeatureToggle();
   const outgoing = useFetch(getOutgoingShares);
+  // A share made or stopped through the assistant shows up here at once
+  useSharesChanged(outgoing.refetch);
   const incoming = useFetch(getIncomingShares);
   const [email, setEmail] = useState("");
   const [duration, setDuration] = useState<ShareDuration>("month");

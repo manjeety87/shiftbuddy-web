@@ -3,6 +3,7 @@
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { Proposal } from "@/lib/assistant";
+import { formatShareExpiry, SHARE_DURATIONS } from "@/lib/shares";
 import { formatDate, formatTime } from "@/lib/dateUtils";
 import { MISSED_REASONS } from "@/lib/missedShifts";
 import { formatDuration } from "@/lib/shiftTime";
@@ -18,6 +19,8 @@ export const saveLabel = (proposal: Proposal) => {
   if (proposal.type === "editJob") return "Change job";
   if (proposal.type === "deleteJob") return "Delete job";
   if (proposal.type === "logHours") return proposal.entries.some((entry) => entry.entryId) ? "Save hours" : "Add hours";
+  if (proposal.type === "shareSchedule") return proposal.preview.already ? "Update sharing" : "Share schedule";
+  if (proposal.type === "stopSharing") return "Stop sharing";
   return "Mark missed";
 };
 
@@ -70,6 +73,22 @@ function JobLine({ jobName, role, color, detail, muted }: { jobName: string; rol
   );
 }
 
+/** Who sees the schedule. The address leads: a spoken one is easy to get wrong, so it is read before the yes. */
+function PersonLine({ email, name, detail, muted }: { email: string; name: string | null; detail: string; muted?: boolean }) {
+  return (
+    <li className={`flex gap-3 ${muted ? "text-muted-foreground line-through decoration-muted-foreground/60" : ""}`}>
+      <span aria-hidden className="w-1 shrink-0 rounded-full bg-primary" style={{ opacity: muted ? 0.45 : 1 }} />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold break-all">{email}</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {name ? `${name} · ` : ""}
+          {detail}
+        </p>
+      </div>
+    </li>
+  );
+}
+
 function ShiftLine({ jobName, role, color, startTime, endTime, detail, muted }: { jobName: string; role: string | null; color: string; startTime: string; endTime: string; detail?: string; muted?: boolean }) {
   return (
     <li className={`flex gap-3 py-2 first:pt-0 last:pb-0 ${muted ? "text-muted-foreground line-through decoration-muted-foreground/60" : ""}`}>
@@ -101,6 +120,8 @@ const TITLES: { [Type in Proposal["type"]]: (proposal: Proposal) => string } = {
   addJob: () => "New job",
   editJob: () => "Change job",
   deleteJob: () => "Delete job",
+  shareSchedule: (proposal) => (proposal.type === "shareSchedule" && proposal.preview.already ? "Change how long you share" : "Share your schedule"),
+  stopSharing: () => "Stop sharing",
 };
 
 const clashText = (overlaps: { jobName: string; startTime: string; endTime: string }[]) =>
@@ -197,6 +218,28 @@ export function ProposalCard({ proposal, busy, listening, leaving = false, onSav
               {proposal.preview.upcomingShifts === 1 ? "Its 1 upcoming shift is removed too." : `Its ${proposal.preview.upcomingShifts} upcoming shifts are removed too.`} Worked shifts stay in your history.
             </Clash>
           )}
+        </>
+      )}
+
+      {proposal.type === "shareSchedule" && (
+        <>
+          <ul>
+            <PersonLine
+              email={proposal.preview.email}
+              name={proposal.preview.name}
+              detail={`${SHARE_DURATIONS.find((option) => option.value === proposal.duration)?.label ?? ""}${proposal.preview.until ? ` · ${formatShareExpiry(proposal.preview.until)}` : ""}`}
+            />
+          </ul>
+          <p className="mt-2.5 text-xs text-muted-foreground">They see your shifts, not your pay or notes, and get an email when a shift changes.</p>
+        </>
+      )}
+
+      {proposal.type === "stopSharing" && (
+        <>
+          <ul>
+            <PersonLine email={proposal.preview.email} name={proposal.preview.name} detail={formatShareExpiry(proposal.preview.until, "Until you stop sharing")} muted />
+          </ul>
+          <p className="mt-2.5 text-xs text-muted-foreground">They won’t see your schedule any more.</p>
         </>
       )}
 

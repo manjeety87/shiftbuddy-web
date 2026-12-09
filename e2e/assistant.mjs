@@ -188,6 +188,7 @@ try {
     ["i don't have a shift", turn("Should I take it off your schedule?", { pending: { type: "removeShifts", shiftIds: [later.id], preview: { shifts: [{ ...badge, startTime: later.startTime, endTime: later.endTime, missed: false }] } } })],
     ["add a boathouse shift on the weekend", turn("Boathouse, 10 to 12. Should I add it?", { pending: card(dayAt(12, 10), dayAt(12, 12)) })],
     ["when is my next shift", turn(`Your next shift is at Boathouse on ${weekday}, 9 to 5.`)],
+    ["share my schedule with", turn("Share your schedule with viewer.e2e@test.local for a week?", { pending: { type: "shareSchedule", email: "viewer.e2e@test.local", duration: "week", preview: { email: "viewer.e2e@test.local", name: null, until: dayAt(7, 12), already: false } } })],
   ];
   const scriptGemini = async (target) => {
     if (LIVE) return;
@@ -510,6 +511,24 @@ try {
     await panel().getByText("Tap the mic and talk, or type.").waitFor();
     if (await page.evaluate(() => window.__listening)) throw new Error("still listening after the failure");
     await shot("ai8-error");
+  });
+
+  await step("sharing through the assistant: the card shows the address, Share saves it, Undo stops it", async () => {
+    if (LIVE) return;
+    await panel().getByLabel("Message").fill("share my schedule with viewer e2e for a week");
+    await panel().getByLabel("Message").press("Enter");
+    const card = panel().getByRole("region", { name: "Share your schedule" });
+    await card.getByText("viewer.e2e@test.local").waitFor({ timeout: REPLY_MS });
+    await card.getByText(/not your pay or notes/).waitFor();
+    await shot("ai9-share-card");
+    await card.getByRole("button", { name: "Share schedule" }).click();
+    await panel().getByText("Schedule shared.").waitFor({ timeout: REPLY_MS });
+    const shares = await api("get", "/shares");
+    if (!shares.some((share) => share.email === "viewer.e2e@test.local")) throw new Error("not shared");
+    const line = panel().locator("li", { hasText: "Schedule shared." });
+    await line.getByRole("button", { name: "Undo" }).click();
+    await line.getByText("Undone").waitFor({ timeout: REPLY_MS });
+    if ((await api("get", "/shares")).some((share) => share.email === "viewer.e2e@test.local")) throw new Error("Undo did not stop sharing");
   });
 
   await step("Esc closes it", async () => {
