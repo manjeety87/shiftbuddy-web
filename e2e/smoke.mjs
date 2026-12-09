@@ -3,6 +3,7 @@
 //   SHOTS=some/folder node e2e/smoke.mjs   also saves screenshots there
 // Creates one @test.local account and deletes it at the end, pass or fail.
 import { chromium } from "playwright";
+import { hideDevBadge } from "./devBadge.mjs";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3210";
 const SHOTS = process.env.SHOTS;
@@ -27,6 +28,7 @@ const step = async (name, work) => {
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+await hideDevBadge(context);
 const page = await context.newPage();
 const problems = [];
 // The browser logs every 401/409 itself; those are judged by the response check below
@@ -165,11 +167,12 @@ try {
   await step("delete a shift → Undo brings it back", async () => {
     await ui.getByRole("link", { name: "Shifts" }).first().click();
     await ui.getByRole("heading", { name: "Shifts" }).waitFor(); // Home, with its own Boathouse card, is still on screen for a moment
-    await ui.getByRole("button", { name: /Boathouse/ }).click();
+    // The list row, named from its day column (Home's cards, kept hidden for the way back, also say Boathouse)
+    await ui.getByRole("button", { name: /^Tomorrow.*Boathouse/ }).click();
     await sheet().getByRole("button", { name: "Delete" }).click();
     await ui.getByRole("heading", { name: "No shifts coming up" }).waitFor();
     await ui.getByRole("button", { name: "Undo" }).click();
-    await ui.getByRole("button", { name: /Boathouse/ }).waitFor();
+    await ui.getByRole("button", { name: /^Tomorrow.*Boathouse/ }).waitFor();
     await shot("08-shifts");
   });
 

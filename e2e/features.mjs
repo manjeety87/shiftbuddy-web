@@ -6,6 +6,7 @@
 // right now" as long as the screen says so plainly. One @test.local account, deleted after.
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { hideDevBadge } from "./devBadge.mjs";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3210";
 const SHOTS = process.env.SHOTS;
@@ -21,6 +22,7 @@ const check = (name, ok, info = "") => {
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+await hideDevBadge(context);
 const page = await context.newPage();
 page.setDefaultTimeout(20000);
 const problems = [];

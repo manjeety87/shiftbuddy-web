@@ -8,6 +8,7 @@
 // saving, Undo and the shifts. AI_LIVE=1 sends everything to the real Gemini instead.
 // One @test.local account, deleted after.
 import { chromium } from "playwright";
+import { hideDevBadge } from "./devBadge.mjs";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3210";
 const SHOTS = process.env.SHOTS;
@@ -119,6 +120,8 @@ const watch = (page) => {
 };
 
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["microphone"] });
+
+await hideDevBadge(context);
 await context.addInitScript(fakeVoice);
 await scriptHearing(context);
 const page = await context.newPage();
@@ -514,6 +517,7 @@ try {
 
   await step("phone: the button above the tabs opens it ready to type; the mic starts only on Talk", async () => {
     const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ["microphone"] });
+    await hideDevBadge(phone);
     await signIn(phone);
     await phone.addInitScript(fakeVoice);
     await scriptHearing(phone);
@@ -538,6 +542,7 @@ try {
 
   await step("a browser that can't record: no mic, and it says to type", async () => {
     const plain = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await hideDevBadge(plain);
     await signIn(plain);
     await plain.addInitScript(() => {
       localStorage.setItem("shiftbuddy.welcomeSeen", "yes");

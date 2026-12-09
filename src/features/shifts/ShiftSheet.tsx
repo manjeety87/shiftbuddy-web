@@ -98,9 +98,12 @@ export function ShiftSheet({ shiftId, date, onClose }: { shiftId?: string; date?
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // A response for a record that is no longer open is dropped: it would fill this form with another one
+    let current = true;
     if (!shiftId) return;
     getShiftById(shiftId)
       .then((shift) => {
+        if (!current) return;
         const loadedTimes = toShiftTimes(shift.startTime, shift.endTime);
         setSaved(shift);
         setSelectedJobId(shift.jobId);
@@ -109,7 +112,10 @@ export function ShiftSheet({ shiftId, date, onClose }: { shiftId?: string; date?
         setBaseline(snapshot(shift.jobId, loadedTimes, shift.notes ?? ""));
         setLoadError(null);
       })
-      .catch((failure) => setLoadError(errorMessage(failure, "Couldn’t open this shift.")));
+      .catch((failure) => current && setLoadError(errorMessage(failure, "Couldn’t open this shift.")));
+    return () => {
+      current = false;
+    };
   }, [shiftId, attempt]);
 
   // Hours were added or changed — or the shift marked missed — in the sheet above this one:

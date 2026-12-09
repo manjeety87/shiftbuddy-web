@@ -6,6 +6,7 @@
 // each at 375 px (pages whole, top to bottom). One @test.local account, deleted after.
 import { chromium, devices } from "playwright";
 import { inspect } from "./inspect.mjs";
+import { hideDevBadge } from "./devBadge.mjs";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3210";
 const SHOTS = process.env.SHOTS;
@@ -48,6 +49,7 @@ const smallTargets = () => {
 const browser = await chromium.launch();
 // A real phone: touch, no hover, the mobile viewport rules
 const context = await browser.newContext({ ...devices["iPhone 13"], viewport: { width: 375, height: 667 } });
+await hideDevBadge(context);
 const page = await context.newPage();
 page.setDefaultTimeout(15000);
 const problems = [];

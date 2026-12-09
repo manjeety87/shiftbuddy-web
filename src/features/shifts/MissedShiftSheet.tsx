@@ -32,14 +32,20 @@ export function MissedShiftSheet({ shiftId, onClose }: { shiftId: string; onClos
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let current = true;
     getShiftById(shiftId)
       .then((loaded) => {
+        if (!current) return;
         setShift(loaded);
-        setReason(loaded.missedReason);
-        setNote(loaded.missedNote ?? "");
+        // A reason or note picked while it loaded is kept, not replaced by the saved one
+        setReason((picked) => picked ?? loaded.missedReason);
+        setNote((typed) => typed || (loaded.missedNote ?? ""));
         setLoadError(null);
       })
-      .catch((failure) => setLoadError(errorMessage(failure, "Couldn’t open this shift.")));
+      .catch((failure) => current && setLoadError(errorMessage(failure, "Couldn’t open this shift.")));
+    return () => {
+      current = false;
+    };
   }, [shiftId, attempt]);
 
   const wasMissed = !!shift?.missedReason;

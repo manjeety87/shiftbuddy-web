@@ -62,15 +62,21 @@ export function JobSheet({ jobId, onClose }: { jobId?: string; onClose: () => vo
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // A response for a record that is no longer open is dropped: it would fill this form with another one
+    let current = true;
     if (!jobId) return;
     getJobById(jobId)
       .then((job) => {
+        if (!current) return;
         const loaded = valuesOf(job);
         setValues(loaded);
         setBaseline(JSON.stringify(loaded));
         setLoadError(null);
       })
-      .catch((failure) => setLoadError(errorMessage(failure, "Couldn’t open this job.")));
+      .catch((failure) => current && setLoadError(errorMessage(failure, "Couldn’t open this job.")));
+    return () => {
+      current = false;
+    };
   }, [jobId, attempt]);
 
   const set = <K extends keyof JobValues>(key: K) => (value: JobValues[K]) => setValues((current) => ({ ...current, [key]: value }));

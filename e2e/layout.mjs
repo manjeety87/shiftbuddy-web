@@ -8,6 +8,7 @@
 // One @test.local account, deleted after. SHOTS=<folder> also saves a picture of each.
 import { chromium } from "playwright";
 import { inspect } from "./inspect.mjs";
+import { hideDevBadge } from "./devBadge.mjs";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3210";
 const SHOTS = process.env.SHOTS;
@@ -51,6 +52,7 @@ const report = (where, problems) => {
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+await hideDevBadge(context);
 const page = await context.newPage();
 page.setDefaultTimeout(15000);
 

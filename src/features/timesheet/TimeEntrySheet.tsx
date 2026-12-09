@@ -67,10 +67,13 @@ export function TimeEntrySheet({ entryId, shiftId, jobId: startJobId, onClose }:
   const now = useNow();
 
   useEffect(() => {
-    const failed = (failure: unknown) => setLoadError(errorMessage(failure, "Couldn’t open these hours."));
+    // A response for a record that is no longer open is dropped: it would fill this form with another one
+    let current = true;
+    const failed = (failure: unknown) => current && setLoadError(errorMessage(failure, "Couldn’t open these hours."));
     if (entryId) {
       getTimeEntry(entryId)
         .then((loaded) => {
+          if (!current) return;
           // Still on the clock: the form starts with "until now", and saving clocks out at the chosen time
           const loadedTimes = toShiftTimes(loaded.clockIn, loaded.clockOut ?? new Date().toISOString());
           setEntry(loaded);
@@ -83,6 +86,7 @@ export function TimeEntrySheet({ entryId, shiftId, jobId: startJobId, onClose }:
     } else if (shiftId) {
       getShiftById(shiftId)
         .then((shift) => {
+          if (!current) return;
           const shiftTimes = toShiftTimes(shift.startTime, shift.endTime);
           setSelectedJobId(shift.jobId);
           setShiftJob(jobName(shift.job));
@@ -92,6 +96,9 @@ export function TimeEntrySheet({ entryId, shiftId, jobId: startJobId, onClose }:
         })
         .catch(failed);
     }
+    return () => {
+      current = false;
+    };
   }, [entryId, shiftId, attempt]);
 
   const jobId = entry?.jobId ?? selectedJobId ?? (jobs?.length === 1 ? jobs[0].id : null);
