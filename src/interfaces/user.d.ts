@@ -20,6 +20,10 @@ export interface Features {
     autoHours: boolean;
     /** The assistant keeps the conversation and its notes on the account (off by default) */
     rememberChats: boolean;
+    /** As the viewer of a shared schedule: an email when its shifts change (on by default) */
+    shareChangeEmails: boolean;
+    /** Tuesday/Wednesday evening: an email when next week has no shifts yet (on by default) */
+    weekReminder: boolean;
 }
 
 export type FeatureKey = keyof Features;
@@ -37,6 +41,8 @@ export interface User {
     commuteMode: CommuteMode; // how travel time between places is worked out
     arrivalBufferMinutes: number; // how early to aim to arrive at a shift (0 = on time)
     features: Features;
+    /** The IANA zone the apps last reported; the weekly reminder goes out in it */
+    timeZone?: string | null;
 }
 
 /** A browser never receives the refresh token: the backend keeps it in an httpOnly cookie. */

@@ -19,6 +19,8 @@ export const updateProfile = async (data: {
     taxDeductionPercent?: number;
     commuteMode?: CommuteMode;
     arrivalBufferMinutes?: number;
+    /** The device's IANA zone (sent when it differs from the account's) */
+    timeZone?: string;
     /** Only the switches that change */
     features?: Partial<Features>;
 }): Promise<User> => {

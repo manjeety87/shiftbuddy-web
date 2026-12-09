@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { FormError, TextField } from "@/components/ui/Field";
 import { errorCode, errorMessage } from "@/lib/api";
@@ -16,6 +16,11 @@ export function RegisterForm() {
   const { signIn } = useSession();
   const [name, setName] = useState("");
   const { email, setEmail } = useAuthEmail();
+  // From an invite email: "Create your account" links here with the invited address
+  useEffect(() => {
+    const invited = new URLSearchParams(window.location.search).get("email");
+    if (invited) setEmail(invited);
+  }, [setEmail]);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<ReactNode>(null);
   const [busy, setBusy] = useState(false);

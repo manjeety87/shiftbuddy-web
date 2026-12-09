@@ -130,6 +130,24 @@ try {
     await page.waitForFunction(() => document.querySelector('[role=switch][aria-label="Pay estimates"]')?.getAttribute("aria-checked") === "true");
   });
 
+  await step("emails: the app reports its time zone; both email switches are on in Settings and one turned off sticks", async () => {
+    const zone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+    for (const started = Date.now(); (await api("get", "/auth/me")).timeZone !== zone; ) {
+      if (Date.now() - started > 10000) throw new Error(`timeZone not reported (wanted ${zone})`);
+      await page.waitForTimeout(300);
+    }
+    await page.goto(`${BASE}/settings#features`);
+    const changes = page.getByRole("switch", { name: /Email me when a shared schedule changes/ });
+    const reminder = page.getByRole("switch", { name: /Remind me when next week is empty/ });
+    await changes.waitFor();
+    if ((await changes.getAttribute("aria-checked")) !== "true" || (await reminder.getAttribute("aria-checked")) !== "true") throw new Error("the email switches don't start on");
+    await reminder.click();
+    for (const started = Date.now(); (await api("get", "/auth/me")).features.weekReminder !== false; ) {
+      if (Date.now() - started > 10000) throw new Error("weekReminder not saved");
+      await page.waitForTimeout(300);
+    }
+  });
+
   await step("arrive early: Custom opens the minutes wheel; Set saves it", async () => {
     await page.goto(`${BASE}/settings#commute`);
     // Custom opens the wheel; the choice only changes once Set saves it, so this is a click, not a check

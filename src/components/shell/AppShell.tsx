@@ -2,9 +2,11 @@
 
 import { Mic } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Assistant } from "@/features/assistant/Assistant";
 import { openAssistant, toggleAssistant, useAssistantOpen } from "@/features/assistant/assistantOpen";
+import { updateProfile } from "@/lib/auth";
+import { deviceTimeZone } from "@/lib/dateUtils";
 import { useSession } from "@/lib/session";
 import { closeAllSheets, openNewShift } from "@/lib/sheets";
 import { LoadError } from "../ui/States";
@@ -15,11 +17,26 @@ import { Sidebar } from "./Sidebar";
 
 /** Everything behind login. Waits for the session, and sends signed-out visitors to the login page. */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { session, retry } = useSession();
+  const { session, retry, setUser } = useSession();
   const router = useRouter();
   const [searching, setSearching] = useState(false);
   const isSignedIn = session.status === "signedIn";
   const assistant = useAssistantOpen();
+
+  // The account learns this device's time zone (the weekly reminder goes out in it): once a visit, only when it differs
+  const zoneSent = useRef(false);
+  const accountZone = session.status === "signedIn" ? session.user.timeZone : undefined;
+  useEffect(() => {
+    if (!isSignedIn || zoneSent.current) return;
+    zoneSent.current = true;
+    const zone = deviceTimeZone();
+    if (zone && zone !== accountZone)
+      updateProfile({ timeZone: zone })
+        .then(setUser)
+        .catch(() => {
+          // Not now; the next visit tries again
+        });
+  }, [isSignedIn, accountZone, setUser]);
 
   useEffect(() => {
     if (session.status !== "anonymous") return;
