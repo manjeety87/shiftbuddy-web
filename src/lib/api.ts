@@ -1,5 +1,6 @@
 import { createChangeSignal } from "./changeSignal";
 import { clearTokens, getAccessToken, saveTokens } from "./storage";
+import { ensureAwake, markAsleep, markAwake } from "./wake";
 
 // The one door to the backend. Calls go to `/api/...` on this site and Next.js
 // forwards them (see next.config.ts), so the refresh cookie is first-party.
@@ -46,6 +47,8 @@ const withParams = (url: string, params?: Record<string, unknown>) => {
 };
 
 const send = async (method: string, url: string, body: unknown, options: RequestOptions = {}) => {
+  // The free server may be asleep: wait for it, then send once (lib/wake)
+  await ensureAwake();
   const token = getAccessToken();
   const isForm = body instanceof FormData;
   let response: Response;
@@ -62,12 +65,16 @@ const send = async (method: string, url: string, body: unknown, options: Request
       signal: AbortSignal.timeout(options.timeout ?? DEFAULT_TIMEOUT_MS),
     });
   } catch {
+    markAsleep();
     serverTrouble.emit();
     throw new HttpError("Network request failed");
   }
   // A file keeps its headers (the server names it in Content-Disposition), like axios
   if (response.ok && options.responseType === "blob") return { data: await response.blob(), headers: Object.fromEntries(response.headers) };
   const data = await response.json().catch(() => null);
+  // An answer from the backend itself (JSON) means it's up; the proxy's 502–504 page means it isn't
+  if (data !== null) markAwake();
+  else if (response.status >= 502 && response.status <= 504) markAsleep();
   if (!response.ok) {
     // The backend always answers in JSON; anything else came from in between (the proxy, another program on its port)
     if (data === null) serverTrouble.emit();
@@ -102,9 +109,25 @@ export const refreshSession = (): Promise<string> => {
 // On these a 401 means "wrong email/password/code", not "session expired"
 const CREDENTIAL_ENDPOINTS = ["/auth/login", "/auth/register", "/auth/google", "/auth/apple", "/auth/restore", "/auth/forgot-password", "/auth/reset-password", "/auth/change-password", "/auth/refresh-token", "/account/deletion"];
 
+// A read that got no answer (or the proxy's "server not up") is asked once more after the
+// server wakes. A save never is: it may have reached the server, and twice is worse than once.
+const asleepFailure = (error: unknown) => {
+  const response = (error as HttpError).response;
+  return !response || (response.data === null && response.status >= 502 && response.status <= 504);
+};
+
+const sendOnce = async (method: string, url: string, body: unknown, options?: RequestOptions) => {
+  try {
+    return await send(method, url, body, options);
+  } catch (error) {
+    if (method !== "GET" || !asleepFailure(error)) throw error;
+    return send(method, url, body, options);
+  }
+};
+
 const request = async <T>(method: string, url: string, body?: unknown, options?: RequestOptions): Promise<{ data: T; headers?: Record<string, string> }> => {
   try {
-    return (await send(method, url, body, options)) as { data: T; headers?: Record<string, string> };
+    return (await sendOnce(method, url, body, options)) as { data: T; headers?: Record<string, string> };
   } catch (error) {
     const status = (error as HttpError).response?.status;
     if (status !== 401 || CREDENTIAL_ENDPOINTS.some((path) => url.startsWith(path))) throw error;
@@ -134,8 +157,8 @@ export const api = {
 /** The message to show for a failed call: the backend's own words, or a plain fallback. */
 export const errorMessage = (error: unknown, fallback = "Something went wrong. Please try again.") => {
   const failure = error as HttpError;
-  if (!failure?.response) return "Can’t reach ShiftBuddy. Check your connection and try again.";
-  if (!failure.response.data) return "ShiftBuddy’s server isn’t answering properly. Please try again in a moment.";
+  if (!failure?.response) return "ShiftBuddy isn’t answering. Check your connection, then try again.";
+  if (!failure.response.data) return "ShiftBuddy isn’t answering right now. Please try again in a moment.";
   return failure.response.data?.message || fallback;
 };
 

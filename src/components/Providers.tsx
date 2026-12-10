@@ -6,6 +6,7 @@ import { SessionProvider } from "@/lib/session";
 import { SetupCheck } from "./SetupCheck";
 import { useResolvedMode } from "./theme/useTheme";
 import { DialogHost } from "./ui/DialogHost";
+import { WakeBanner } from "./WakeBanner";
 
 // Sonner reads its colours from these, so toasts follow the theme
 const TOAST_COLOURS = {
@@ -22,6 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <SessionProvider>
       {children}
       <DialogHost />
+      <WakeBanner />
       {/* On a phone the toast sits above the tab bar */}
       <Toaster position="bottom-center" style={TOAST_COLOURS} mobileOffset={{ bottom: 84 }} toastOptions={{ style: { borderRadius: 14, fontFamily: "inherit" } }} />
       {/* Only while developing: explains a broken setup (API down, wrong port, no database) */}
