@@ -64,8 +64,9 @@ await step("the Errors page lists it; Resolved marks it resolved", async () => {
   await page.goto(`${BASE}/admin/errors`);
   await page.getByRole("heading", { name: "Errors" }).waitFor();
   await page.getByRole("radio", { name: "All" }).check({ force: true });
-  await page.getByRole("link", { name: new RegExp(marker) }).click();
-  await page.getByText(marker).first().waitFor();
+  // Numbers are folded out of the grouping: every run's boom is one kind (newest first in the list)
+  await page.getByRole("link", { name: /e2e uncaught boom/ }).first().click();
+  await page.getByText(/e2e uncaught boom/).first().waitFor();
   await page.getByRole("button", { name: "Resolved" }).click();
   await page.getByText("Resolved", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Open again" }).waitFor();

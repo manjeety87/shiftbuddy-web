@@ -57,6 +57,19 @@ Status: ✅ done · 🚧 in progress · 📋 planned (decided, not started) · �
 | 3.3 | Production login has no "Continue with Google" | 📋 Mann | Vercel has no `NEXT_PUBLIC_GOOGLE_CLIENT_ID`; add it, and add the Vercel URL to the client's authorised origins in Google Cloud. |
 | 3.4 | npm audit | ✅ 2026-12-09 | 0 findings in both repos (overrides for Prisma's/MJML's dev-tool deps). |
 
+## 5. Errors (2026-12-10)
+
+| # | Item | Status | Notes |
+|---|---|---|---|
+| 5.1 | **Friendly errors everywhere** | ✅ | "Waking up ShiftBuddy…" while the free server starts (requests wait, saves sent once); global-error + sign-in error screens; 500s say "we've been told". |
+| 5.2 | **Every error kept** | ✅ | API 500s/crashes/background jobs + browser crashes and 404s → Postgres, grouped, scrubbed, last 10 samples. |
+| 5.3 | **Triage agent** | ✅ | Rules for known noise (free DB, Gemini busy, Resend quota, network), Gemini with the code around the frames for the rest → bug / noise / watch. Live check: found the cause and a concrete fix. |
+| 5.4 | **Bug email** | ✅ | Bugs only, ≤5 a UTC day, to `ALERT_EMAIL`, with cause and suggested fix. |
+| 5.5 | **Errors page** | ✅ | `/admin/errors` for `ADMIN_EMAILS`. |
+| 5.6 | **Go-live (Mann)** | 📋 | Run `prisma migrate deploy` on production (new tables `error_groups`, `error_samples`); on Render set `ALERT_EMAIL` and `ADMIN_EMAILS`. Until then the app works as before and nothing is recorded. |
+| 5.7 | Refresh token: leaving a page mid-refresh can sign you out | 💭 found 2026-12-10 | Tokens rotate; a refresh whose answer never landed (navigated away within ms) makes the next one look like reuse. Usual fix: a short grace window for the previous token. Security-sensitive — decide together. |
+| 5.8 | Lifecycle emails (welcome, onboarding, follow-ups) | 📋 next | Researched against good product companies, then decided per ShiftBuddy. |
+
 ## 4. Skills installed (global)
 
 gemini-api-dev, gemini-live-api-dev, llm-evaluation, prompt-engineering-patterns,
