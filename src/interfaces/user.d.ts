@@ -43,6 +43,8 @@ export interface User {
     features: Features;
     /** The IANA zone the apps last reported; the weekly reminder goes out in it */
     timeZone?: string | null;
+    /** Can open the Errors page (the API's ADMIN_EMAILS) */
+    isAdmin?: boolean;
 }
 
 /** A browser never receives the refresh token: the backend keeps it in an httpOnly cookie. */

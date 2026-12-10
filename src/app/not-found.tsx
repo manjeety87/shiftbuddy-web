@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ReportNotFound } from "@/components/ReportNotFound";
 
 export const metadata: Metadata = { title: "Page not found" };
 
@@ -7,6 +8,7 @@ export const metadata: Metadata = { title: "Page not found" };
 export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-start justify-center px-6 py-10">
+      <ReportNotFound />
       <span aria-hidden className="mb-6 flex size-9 items-center justify-center rounded-[10px] bg-primary text-base font-bold text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]">
         S
       </span>
