@@ -9,7 +9,8 @@ import { openNewShift } from "@/lib/sheets";
 import { Kbd } from "../ui/Button";
 import { featuresOf } from "@/lib/features";
 import { toggleAssistant } from "@/features/assistant/assistantOpen";
-import { isActive, isShown, SETTINGS, SIDEBAR_GROUPS, type NavItem } from "./nav";
+import { useAccess } from "@/lib/access";
+import { ADMIN, isActive, isShown, SETTINGS, SIDEBAR_GROUPS, type NavItem } from "./nav";
 
 const initials = (name: string) =>
   name
@@ -126,6 +127,7 @@ function AccountMenu() {
 export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const pathname = usePathname();
   const features = featuresOf(useUser());
+  const access = useAccess();
   // Only ever rendered in the browser (the shell waits for the session), so the platform is known
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   const searchKey = isMac ? "⌘K" : "Ctrl K";
@@ -200,6 +202,12 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
             {group.items.filter(isShown(features)).map(link)}
           </div>
         ))}
+        {access.permissions.length > 0 && (
+          <div className="flex flex-col gap-0.5">
+            <p className="mb-1 hidden px-2 text-2xs font-semibold text-muted-foreground lg:block">Admin</p>
+            {link(ADMIN)}
+          </div>
+        )}
       </nav>
 
       <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3">

@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, CalendarClock, CalendarDays, ClipboardList, House, Settings, Users, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, CalendarClock, CalendarDays, ClipboardList, House, Settings, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import type { Features } from "@/interfaces/user.d";
 
 export interface NavItem {
@@ -14,6 +14,8 @@ const JOBS = { href: "/jobs", label: "Jobs", icon: BriefcaseBusiness };
 const TIMESHEET = { href: "/timesheet", label: "Timesheet", icon: ClipboardList };
 const SHARING = { href: "/sharing", label: "Sharing", icon: Users };
 export const SETTINGS: NavItem = { href: "/settings", label: "Settings", icon: Settings };
+/** Only for owners and admins (lib/access) */
+export const ADMIN: NavItem = { href: "/admin", label: "Admin", icon: ShieldCheck };
 
 /** The sidebar has room for every place, grouped by what you came to do. */
 export const SIDEBAR_GROUPS: { label: string; items: NavItem[] }[] = [

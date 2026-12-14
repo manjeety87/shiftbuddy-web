@@ -67,6 +67,7 @@ Status: ✅ done · 🚧 in progress · 📋 planned (decided, not started) · �
 | 5.4 | **Bug email** | ✅ | Bugs only, ≤5 a UTC day, to `ALERT_EMAIL`, with cause and suggested fix. |
 | 5.5 | **Errors page** | ✅ | `/admin/errors` for `ADMIN_EMAILS`. |
 | 5.6 | **Go-live (Mann)** | 📋 | Run `prisma migrate deploy` on production (new tables `error_groups`, `error_samples`); on Render set `ALERT_EMAIL` and `ADMIN_EMAILS`. Until then the app works as before and nothing is recorded. |
+| 5.9 | **Roles (RBAC): owner + admins** | ✅ 2026-12-14 | Owner = `OWNER_EMAILS` (verified only, never removable in-app); admins added/removed by the owner on `/admin/people` after a password step-up; permissions checked on the server every request; refused → 404; history of grants, removals and refusals. **Mann: run `prisma migrate deploy` on production (tables `user_roles`, `admin_audit`), and rename `ADMIN_EMAILS` → `OWNER_EMAILS` on Render (the old name still works).** |
 | 5.7 | Refresh token: leaving a page mid-refresh can sign you out | 💭 found 2026-12-10 | Tokens rotate; a refresh whose answer never landed (navigated away within ms) makes the next one look like reuse. Usual fix: a short grace window for the previous token. Security-sensitive — decide together. |
 | 5.8 | Lifecycle emails (welcome, onboarding, follow-ups) | 📋 next | Researched against good product companies, then decided per ShiftBuddy. |
 

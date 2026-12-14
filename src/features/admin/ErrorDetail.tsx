@@ -8,14 +8,14 @@ import { LoadError, SkeletonRows } from "@/components/ui/States";
 import { errorMessage } from "@/lib/api";
 import { getErrorGroup, setErrorStatus, triageAgain, type ErrorGroupDetail, type ErrorStatus } from "@/lib/adminErrors";
 import { notify } from "@/lib/notify";
-import { useUser } from "@/lib/session";
+import { canDo, useAccess } from "@/lib/access";
 import { useFetch } from "@/lib/useFetch";
 import { ago, VerdictBadge } from "./errorBits";
 
 /** One kind of error: the agent's reading, what to change, and its last occurrences. */
 export function ErrorDetail({ id }: { id: string }) {
-  const user = useUser();
-  if (!user.isAdmin) notFound();
+  const access = useAccess();
+  if (access.loaded && !canDo(access, "errors:read")) notFound();
   const { data, error, retry, refetch } = useFetch(() => getErrorGroup(id), [id]);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -32,6 +32,7 @@ export function ErrorDetail({ id }: { id: string }) {
   };
   const status = (next: ErrorStatus) => act(next, () => setErrorStatus(id, next));
 
+  if (!access.loaded) return <SkeletonRows rows={3} className="h-24" />;
   if (error) return <LoadError message={errorMessage(error, "Couldn’t load this error.")} onRetry={retry} />;
   if (!data) return <SkeletonRows rows={3} className="h-24" />;
 

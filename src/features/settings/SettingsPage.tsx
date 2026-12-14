@@ -17,6 +17,7 @@ import { ASSISTANT_FEATURES, CALENDAR_FEATURES, EMAIL_FEATURES, EXTRA_FEATURES, 
 import { splitAddress } from "@/lib/geocode";
 import { notify } from "@/lib/notify";
 import { setPreference, useIsWide, usePreference } from "@/lib/preferences";
+import { useAccess } from "@/lib/access";
 import { useLogOut, useSession, useUser } from "@/lib/session";
 import { openSheet, type SheetRequest } from "@/lib/sheets";
 import { AssistantMemory } from "./AssistantMemory";
@@ -138,6 +139,7 @@ const initials = (name: string) =>
 
 export function SettingsPage() {
   const user = useUser();
+  const access = useAccess();
   const { setUser } = useSession();
   const logOut = useLogOut();
   const [name, setName] = useState(user.name);
@@ -231,6 +233,7 @@ export function SettingsPage() {
             {features.pay && <MenuRow icon={Percent} label={screenName("pay")} detail={`${user.taxDeductionPercent}%`} href="#pay" />}
             <MenuRow icon={ShieldCheck} label={screenName("security")} href="#security" />
             <MenuRow icon={FolderDown} label={screenName("data")} href="#data" />
+            {access.permissions.length > 0 && <MenuRow icon={ShieldCheck} label="Admin" href="/admin" />}
           </nav>
 
           <Button variant="danger" className="w-full shadow-[0_0_0_1px_color-mix(in_oklab,var(--destructive)_35%,transparent)]" icon={<LogOut aria-hidden className="size-4" />} onClick={logOut}>

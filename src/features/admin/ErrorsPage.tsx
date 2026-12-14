@@ -8,7 +8,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { LoadError, SkeletonRows } from "@/components/ui/States";
 import { errorMessage } from "@/lib/api";
 import { getErrors, type ErrorFilter } from "@/lib/adminErrors";
-import { useUser } from "@/lib/session";
+import { canDo, useAccess } from "@/lib/access";
 import { useFetch } from "@/lib/useFetch";
 import { ago, VerdictBadge } from "./errorBits";
 
@@ -28,14 +28,15 @@ const EMPTY: Record<ErrorFilter, string> = {
 
 /** Admins only (anyone else gets the 404 page): every kind of error the server kept, newest first. */
 export function ErrorsPage() {
-  const user = useUser();
-  if (!user.isAdmin) notFound();
+  const access = useAccess();
+  if (access.loaded && !canDo(access, "errors:read")) notFound();
   const [filter, setFilter] = useState<ErrorFilter>("open");
   const { data, error, retry } = useFetch(() => getErrors(filter), [filter]);
+  if (!access.loaded) return <SkeletonRows rows={4} className="h-16" />;
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader title="Errors" description="What broke, how often, and what the triage agent made of it. Real bugs are emailed to you, at most 5 a day." />
+      <PageHeader title="Errors" description="What broke, how often, and what the triage agent made of it. Real bugs are emailed to the owner, at most 5 a day." back={{ label: "Admin", href: "/admin" }} />
       <SegmentedControl label="Show" options={FILTERS} value={filter} onChange={setFilter} className="mb-4" />
       {error ? (
         <LoadError message={errorMessage(error, "Couldn’t load the errors.")} onRetry={retry} />
