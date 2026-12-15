@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, CalendarPlus, ChevronRight, DoorOpen, Navigation, Plus, Repeat, ScanLine, Timer, TriangleAlert } from "lucide-react";
+import { Briefcase, CalendarPlus, ChevronRight, DoorOpen, Navigation, Plus, Repeat, ScanLine, Timer, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PeriodNav } from "@/components/PeriodNav";
 import { PeriodSummary } from "@/components/PeriodSummary";
@@ -195,7 +195,9 @@ function LeaveRow({ shift, hasJobPin, primary }: { shift: Shift; hasJobPin: bool
             : "ring-1 ring-primary-foreground/30 ring-inset pointer-fine:hover:bg-primary-well"
         }`}
       >
-        {plan ? <DoorOpen aria-hidden className="size-4.5 shrink-0" /> : <Navigation aria-hidden className="size-4.5 shrink-0" />}
+        <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${primary ? "bg-primary/10" : "bg-primary-foreground/15"}`}>
+          {plan ? <DoorOpen className="size-4.5" /> : <Navigation className="size-4.5" />}
+        </span>
         <span className="min-w-0 flex-1">
           {plan ? (
             // A new key per starting point: the words fade in (150 ms, a 2 px blur bridges old and new)
@@ -228,6 +230,26 @@ function LeaveRow({ shift, hasJobPin, primary }: { shift: Shift; hasJobPin: bool
           {other === "home" ? "From home?" : `From ${backTo ?? "your shift before"}`}
         </button>
       )}
+    </div>
+  );
+}
+
+/**
+ * A fact on the card, the same size and shape as the route button beside it so the two
+ * read as a pair — but a soft fill, no shadow and no arrow, laid out as label over value,
+ * so it never looks like something to press.
+ */
+function StatTile({ icon: Icon, label, value, detail }: { icon: LucideIcon; label: string; value: string; detail?: string | null }) {
+  return (
+    <div className="flex min-h-14 items-center gap-3 rounded-xl bg-primary-foreground/10 px-3.5 py-2.5">
+      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-foreground/15">
+        <Icon className="size-4.5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-medium">{label}</span>
+        <span className="block text-lg leading-tight font-bold tabular-nums">{value}</span>
+      </span>
+      {detail && <span className="shrink-0 text-right text-xs font-medium text-pretty tabular-nums">{detail}</span>}
     </div>
   );
 }
@@ -303,13 +325,7 @@ function UpcomingShiftCard({ shift, now, isClockedIn }: { shift: Shift; now: num
       <div className="mt-4 grid gap-2.5 @xl:grid-cols-2">
         {/* Before the shift: when to leave, and from where. Once it has started there's nowhere to go — say when it ends */}
         {hasStarted || isClockedIn ? (
-          <div className="flex min-h-14 items-center gap-2.5 rounded-xl px-3.5 py-2.5 ring-1 ring-primary-foreground/30 ring-inset">
-            <Timer aria-hidden className="size-4.5 shrink-0" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[0.9375rem] font-semibold tabular-nums">Ends at {formatTime(shift.endTime)}</span>
-              <span className="block truncate text-xs">{Date.parse(shift.endTime) > now ? `${formatCountdown(shift.endTime)} left` : "Finished"}</span>
-            </span>
-          </div>
+          <StatTile icon={Timer} label="Ends at" value={formatTime(shift.endTime)} detail={Date.parse(shift.endTime) > now ? `${formatCountdown(shift.endTime)} left` : "Finished"} />
         ) : features.leaveBy ? (
           // Keyed by shift: "From home?" is a what-if for this one shift, never carried to the next
           <LeaveRow key={shift.id} shift={shift} hasJobPin={hasJobPin} primary={!canClockIn} />
@@ -330,14 +346,12 @@ function UpcomingShiftCard({ shift, now, isClockedIn }: { shift: Shift; now: num
             <span className="text-sm font-semibold tabular-nums">· {countdown}</span>
           </button>
         ) : !hasStarted || isClockedIn ? (
-          // Information, not an action: no box, so it never looks like something to press
-          <div className="flex min-h-14 items-center gap-2.5 px-1 py-2.5">
-            <Timer aria-hidden className="size-4.5 shrink-0" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[0.9375rem] font-semibold tabular-nums">{isClockedIn ? "You’re clocked in" : `Starts in ${formatCountdown(shift.startTime)}`}</span>
-              {!isClockedIn && features.timesheet && <span className="block truncate text-xs tabular-nums">Clock in opens at {formatTime(new Date(opensAt).toISOString())}</span>}
-            </span>
-          </div>
+          <StatTile
+            icon={Timer}
+            label={isClockedIn ? "Clocked in" : "Starts in"}
+            value={isClockedIn ? "On the clock" : formatCountdown(shift.startTime)}
+            detail={!isClockedIn && features.timesheet ? `Clock in at ${formatTime(new Date(opensAt).toISOString())}` : null}
+          />
         ) : null}
       </div>
 
