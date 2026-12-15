@@ -58,7 +58,7 @@ await step("adding an admin with the wrong password is refused, nothing changes"
   await page.getByLabel("Your password").fill("wrong-password");
   await page.getByRole("button", { name: "Make admin" }).click();
   await page.getByRole("alert").filter({ hasText: "That password isn’t right" }).waitFor();
-  if (await page.getByText(HELPER, { exact: false }).filter({ visible: true }).count() > 1) throw new Error("listed as admin anyway");
+  if (await page.getByRole("button", { name: "Remove" }).count()) throw new Error("listed as admin anyway");
 });
 
 await step("an address without a verified account can’t be made admin", async () => {
