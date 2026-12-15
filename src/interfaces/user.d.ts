@@ -24,6 +24,12 @@ export interface Features {
     shareChangeEmails: boolean;
     /** Tuesday/Wednesday evening: an email when next week has no shifts yet (on by default) */
     weekReminder: boolean;
+    /** Getting started, a question after two weeks, after a quiet month (on by default) */
+    tipsEmails: boolean;
+    /** Sunday evening: next week's shifts, hours and pay (on by default) */
+    weeklyPreview: boolean;
+    /** An email when a new kind of device or browser signs in (on by default) */
+    signInAlerts: boolean;
 }
 
 export type FeatureKey = keyof Features;

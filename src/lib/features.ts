@@ -41,6 +41,9 @@ export const ASSISTANT_FEATURES: FeatureInfo[] = [
 export const EMAIL_FEATURES: FeatureInfo[] = [
     { key: 'shareChangeEmails', title: 'Email me when a shared schedule changes', detail: 'When someone who shares their schedule with you adds, moves or removes a shift: one email about 10 minutes after they finish, with what changed.' },
     { key: 'weekReminder', title: 'Remind me when next week is empty', detail: 'Tuesday evening (and Wednesday, if it’s still empty), after your shift if you’re working: a nudge to add next week’s shifts.' },
+    { key: 'weeklyPreview', title: 'Send me my week ahead', detail: 'Sunday evening, when next week has shifts: each day’s shifts, your hours, and your pay if pay estimates are on.' },
+    { key: 'signInAlerts', title: 'Tell me about new sign-ins', detail: 'An email when your account is signed in on a new kind of device or browser, so you’d know if it wasn’t you.' },
+    { key: 'tipsEmails', title: 'Tips and check-ins', detail: 'A few emails at most: help getting started, one question after two weeks, and a note after a quiet month. Never offers or ads.' },
 ];
 
 /** The app itself — always there, listed so people know what they already have */
@@ -52,7 +55,7 @@ export const CORE_FEATURES = [
 
 // A user saved on the phone before features existed has none: show everything
 // until the next refresh brings the real ones, rather than hide what they use.
-const EVERYTHING_ON: Features = { leaveBy: true, weather: true, timesheet: true, pay: true, sharedOnHome: true, calendarSummary: true, autoHours: false, rememberChats: false, shareChangeEmails: true, weekReminder: true };
+const EVERYTHING_ON: Features = { leaveBy: true, weather: true, timesheet: true, pay: true, sharedOnHome: true, calendarSummary: true, autoHours: false, rememberChats: false, shareChangeEmails: true, weekReminder: true, tipsEmails: true, weeklyPreview: true, signInAlerts: true };
 
 export const featuresOf = (user: User | null | undefined): Features => user?.features ?? EVERYTHING_ON;
 
