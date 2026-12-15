@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, ChevronRight, ClipboardList, FolderDown, House, LayoutDashboard, LogOut, MailWarning, Palette, Percent, ShieldCheck, User as UserIcon, Users, type LucideIcon } from "lucide-react";
+import { BadgeCheck, ChevronRight, ClipboardList, FolderDown, House, LayoutDashboard, LogOut, MailWarning, Palette, Percent, ShieldCheck, SlidersHorizontal, User as UserIcon, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { CoreFeatures, FeatureSwitches } from "@/components/FeatureSwitches";
@@ -21,6 +21,7 @@ import { useAccess } from "@/lib/access";
 import { useLogOut, useSession, useUser } from "@/lib/session";
 import { openSheet, type SheetRequest } from "@/lib/sheets";
 import { AssistantMemory } from "./AssistantMemory";
+import { Customize } from "./Customize";
 import { SignedInDevices } from "./SignedInDevices";
 
 const COMMUTE_MODES = [
@@ -37,6 +38,7 @@ const SECTIONS = [
   { id: "commute", label: "Home & commute", screen: "Home & Commute" },
   { id: "pay", label: "Pay estimates", screen: "Tax Deduction" },
   { id: "appearance", label: "Appearance", screen: "Appearance" },
+  { id: "customize", label: "Customize", screen: "Customize" },
   { id: "security", label: "Password & security", screen: "Password & Security" },
   { id: "data", label: "Your data", screen: "Your Data" },
 ] as const;
@@ -230,6 +232,7 @@ export function SettingsPage() {
             {features.timesheet && <MenuRow icon={ClipboardList} label="Timesheet" href="/timesheet" />}
             <MenuRow icon={Users} label="Sharing" href="/sharing" />
             <MenuRow icon={Palette} label={screenName("appearance")} href="#appearance" />
+            <MenuRow icon={SlidersHorizontal} label={screenName("customize")} href="#customize" />
             {features.pay && <MenuRow icon={Percent} label={screenName("pay")} detail={`${user.taxDeductionPercent}%`} href="#pay" />}
             <MenuRow icon={ShieldCheck} label={screenName("security")} href="#security" />
             <MenuRow icon={FolderDown} label={screenName("data")} href="#data" />
@@ -358,6 +361,10 @@ export function SettingsPage() {
             <div className="p-4">
               <ThemePicker />
             </div>
+          </Section>
+
+          <Section id="customize" title="Customize" open={open} description="Choose how Home shows your next shift. More ways to make ShiftBuddy yours will appear here. Saved on this browser.">
+            <Customize />
           </Section>
 
           <Section id="security" title="Password & security" open={open} description="How you sign in, and every device that’s signed in now.">

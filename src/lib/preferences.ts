@@ -13,6 +13,8 @@ const DEFAULTS = {
   welcomeSeen: "no" as "no" | "yes",
   /** Home's "Getting started" checklist, until it's done or hidden */
   gettingStarted: "shown" as "shown" | "hidden",
+  /** Home's next-shift card style (Settings › Customize); an id from features/home/nextShift/styles */
+  nextShiftCard: "routeFirst" as string,
 };
 
 type Preferences = typeof DEFAULTS;
@@ -28,6 +30,8 @@ const read = <K extends Key>(key: K): Preferences[K] => {
     if (key === "homeView" && (saved === "week" || saved === "month")) return saved as Preferences[K];
     if (key === "welcomeSeen" && (saved === "no" || saved === "yes")) return saved as Preferences[K];
     if (key === "gettingStarted" && (saved === "shown" || saved === "hidden")) return saved as Preferences[K];
+    // Checked against the styles where it's used (an unknown one falls back there)
+    if (key === "nextShiftCard" && saved && /^[a-zA-Z]{1,40}$/.test(saved)) return saved as Preferences[K];
   } catch {
     // Storage blocked (private window): the defaults apply
   }

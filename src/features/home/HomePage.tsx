@@ -1,22 +1,21 @@
 "use client";
 
-import { CalendarPlus, ChevronRight, Navigation, Plus, Repeat, Route, ScanLine, Timer, TriangleAlert } from "lucide-react";
+import { CalendarPlus, ChevronRight, Plus, Repeat, ScanLine, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PeriodNav } from "@/components/PeriodNav";
 import { PeriodSummary } from "@/components/PeriodSummary";
 import { isHappeningNow, ShiftList, ShiftRow } from "@/components/ShiftRow";
-import { Button, Spinner } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { LoadError, SkeletonRows } from "@/components/ui/States";
-import type { Shift } from "@/interfaces/shift.d";
 import { errorMessage } from "@/lib/api";
-import { getLeavePlan, summarizeLeavePlan, type StartChoice, type LeavePlan } from "@/lib/commute";
+
 import { getConflicts } from "@/lib/conflicts";
-import { formatCountdown, formatTime, getWeekDays, isSameDay } from "@/lib/dateUtils";
+import { formatTime, getWeekDays, isSameDay } from "@/lib/dateUtils";
 import { addDays, formatDayLabel, startOfDay } from "@/lib/inputs";
-import { jobName, jobRole } from "@/lib/jobLabels";
+import { jobName } from "@/lib/jobLabels";
 import { notify } from "@/lib/notify";
 import { setPreference, useIsWide, usePreference } from "@/lib/preferences";
 import { useUser } from "@/lib/session";
@@ -26,17 +25,17 @@ import { getMyShifts } from "@/lib/shifts";
 import { formatDuration } from "@/lib/shiftTime";
 import { openSheet, useOpenSheets, usePickedDay } from "@/lib/sheets";
 import { featuresOf } from "@/lib/features";
-import { clockIn, CLOCK_IN_OPENS_MINUTES_BEFORE, clockOut, getCurrentEntry, getUnloggedShifts, useTimesheetChanged, type TimeEntry } from "@/lib/timesheet";
+import { clockOut, getCurrentEntry, getUnloggedShifts, useTimesheetChanged, type TimeEntry } from "@/lib/timesheet";
 import { commuteLabel } from "@/lib/travelConflicts";
 import { useFetch } from "@/lib/useFetch";
 import { useMyJobs } from "@/lib/useMyJobs";
 import { useNow } from "@/lib/useNow";
-import { formatDegrees, getShiftWeather } from "@/lib/weather";
+
 import { GettingStarted } from "./GettingStarted";
+import { NextShiftCard } from "./nextShift/NextShiftCard";
 import { MonthBoard, PeopleFilter, WeekBoard, type BoardEntry, type BoardPerson } from "./ScheduleBoard";
 import { ComingUpCard, TodayCard, type ComingUp, type PersonToday } from "./TodayCard";
 import { UnloggedHoursCard } from "./UnloggedHoursCard";
-import { WeatherGlyph } from "../weather/WeatherSheet";
 
 const MINUTE_MS = 60000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -146,255 +145,6 @@ function ClockedInCard({ entry, now }: { entry: TimeEntry; now: number }) {
   );
 }
 
-/**
- * When to leave for the next shift, and from where. The backend starts from the shift
- * just before when there is one (you're already out — Boathouse, then the shop across the
- * mall), otherwise from home. "From home?" asks the what-if for this shift only.
- */
-function useLeavePlan(shift: Shift, from: StartChoice, enabled: boolean) {
-  const user = useUser();
-  return useFetch(
-    () => (enabled ? getLeavePlan(shift.id, from).catch(() => null) : Promise.resolve(null)),
-    [shift.id, from, enabled, shift.startTime, user.commuteMode, user.arrivalBufferMinutes, user.homeLocation?.address],
-  );
-}
-
-/** "Leave home by 7:38 AM" — or the shift before's name, or "head over" in the same building. */
-const leaveWords = (plan: LeavePlan) =>
-  plan.sameBuilding
-    ? { verb: "Head over", place: plan.from.name, at: plan.arriveBy }
-    : plan.leavesAsShiftEnds
-      ? { verb: "Leave as it ends", place: plan.from.name, at: plan.leaveAt }
-      : { verb: "Leave", place: plan.from.kind === "previousShift" ? plan.from.name : "home", at: plan.leaveAt };
-
-/** Where "now" sits on the line: 0–1 within the commute part, then within the shift. Null outside the line. */
-const nowOnLine = (now: number, leave: number | null, start: number, end: number) => {
-  if (now >= end) return null;
-  if (now >= start) return { part: "shift" as const, at: (now - start) / (end - start) };
-  if (leave != null && now >= leave) return { part: "commute" as const, at: (now - leave) / (start - leave) };
-  return null;
-};
-
-/**
- * The day as a line: leave → the trip (dashed) → the shift (solid), with a dot for now. Wide
- * cards draw it across; narrow ones as a boarding-pass itinerary, top to bottom. The trip
- * gets a fixed share of the line, not its share of the hours: an hour's bus ride drawn to
- * scale next to an 8-hour shift would be a sliver with its labels on top of each other.
- */
-function DayLine({ shift, plan, now, alternative }: { shift: Shift; plan: LeavePlan | null; now: number; alternative: React.ReactNode }) {
-  const start = Date.parse(shift.startTime);
-  const end = Date.parse(shift.endTime);
-  const trip = plan && !plan.sameBuilding ? plan : null;
-  const words = plan ? leaveWords(plan) : null;
-  const leave = trip ? Date.parse(trip.leaveAt) : null;
-  const hours = formatDuration(Math.round((end - start) / MINUTE_MS));
-  const tripLine = trip ? (trip.lateMinutes > 0 ? `${summarizeLeavePlan(trip)}, about ${trip.lateMinutes} min late` : summarizeLeavePlan(trip)) : null;
-  const marker = nowOnLine(now, leave, start, end);
-  const TRIP_SHARE = 30; // % of the line
-  const nowLeft = marker ? (marker.part === "commute" ? marker.at * TRIP_SHARE : (trip ? TRIP_SHARE : 0) + marker.at * (trip ? 100 - TRIP_SHARE : 100)) : null;
-
-  return (
-    <div className="mt-6">
-      {/* Across, once the card is wide enough */}
-      <div className="hidden @2xl:block">
-        <div className="relative mt-5 h-3" aria-hidden>
-          {/* How long, over the shift part of the line */}
-          <span className="absolute bottom-full mb-1.5 -translate-x-1/2 text-xs font-semibold whitespace-nowrap tabular-nums" style={{ left: `${trip ? (TRIP_SHARE + 100) / 2 : 50}%` }}>
-            {hours} shift
-          </span>
-          {trip && <span className="absolute top-1/2 left-0 h-0 -translate-y-1/2 border-t-2 border-dashed border-primary-foreground/55" style={{ width: `${TRIP_SHARE}%` }} />}
-          <span className="absolute top-1/2 right-0 h-1.5 -translate-y-1/2 rounded-full bg-primary-foreground/25" style={{ left: trip ? `${TRIP_SHARE}%` : 0 }} />
-          {marker?.part === "shift" && <span className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-primary-foreground" style={{ left: trip ? `${TRIP_SHARE}%` : 0, width: `${(nowLeft ?? 0) - (trip ? TRIP_SHARE : 0)}%` }} />}
-          {trip && <span className="absolute top-1/2 left-0 size-3 -translate-y-1/2 rounded-full border-2 border-primary-foreground bg-primary" />}
-          <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-foreground" style={{ left: trip ? `${TRIP_SHARE}%` : "6px" }} />
-          <span className="absolute top-1/2 right-0 size-3 -translate-y-1/2 rounded-full bg-primary-foreground" />
-          {nowLeft != null && <span className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-foreground ring-4 ring-primary-foreground/30" style={{ left: `${nowLeft}%` }} title="Now" />}
-        </div>
-        <div className="relative mt-3 flex text-sm">
-          {trip && words && (
-            <div className="min-w-0 pr-4" style={{ width: `${TRIP_SHARE}%` }}>
-              <p className="text-xl leading-tight font-bold tabular-nums">{formatTime(words.at)}</p>
-              <p className="font-medium">
-                {words.verb} {words.place}
-              </p>
-              <p className={`truncate text-xs ${trip.lateMinutes > 0 ? "font-semibold" : ""}`}>{tripLine}</p>
-              {alternative}
-            </div>
-          )}
-          <div className="flex min-w-0 flex-1 justify-between gap-4">
-            <div>
-              <p className="text-xl leading-tight font-bold tabular-nums">{formatTime(shift.startTime)}</p>
-              <p className="font-medium">Shift starts</p>
-              {plan?.sameBuilding && words && <p className="text-xs">Head over from {words.place} by {formatTime(words.at)}</p>}
-            </div>
-            <div className="text-right">
-              <p className="text-xl leading-tight font-bold tabular-nums">{formatTime(shift.endTime)}</p>
-              <p className="font-medium">Ends</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Top to bottom on a phone or a narrow card: an itinerary */}
-      <ol className="relative space-y-4 @2xl:hidden">
-        <span aria-hidden className="absolute top-2 bottom-2 left-[5px] w-0.5 rounded-full bg-primary-foreground/30" />
-        {trip && words && (
-          <li className="relative flex gap-3.5 pl-0">
-            <span aria-hidden className="relative mt-1.5 size-3 shrink-0 rounded-full border-2 border-primary-foreground bg-primary" />
-            <div className="min-w-0">
-              <p className="text-lg leading-tight font-bold tabular-nums">
-                {formatTime(words.at)} <span className="text-base font-semibold">· {words.verb} {words.place}</span>
-              </p>
-              <p className={`text-xs ${trip.lateMinutes > 0 ? "font-semibold" : ""}`}>{tripLine}</p>
-              {alternative}
-            </div>
-          </li>
-        )}
-        <li className="relative flex gap-3.5">
-          <span aria-hidden className="relative mt-1.5 size-3 shrink-0 rounded-full bg-primary-foreground" />
-          <div>
-            <p className="text-lg leading-tight font-bold tabular-nums">
-              {formatTime(shift.startTime)} – {formatTime(shift.endTime)}
-            </p>
-            <p className="text-xs font-medium">
-              {hours} shift{marker?.part === "shift" ? `, ${formatCountdown(shift.endTime)} left` : ""}
-            </p>
-          </div>
-        </li>
-      </ol>
-    </div>
-  );
-}
-
-/** The next shift on any day: when to leave, the day as a line, the weather, the clock. */
-function UpcomingShiftCard({ shift, now, isClockedIn }: { shift: Shift; now: number; isClockedIn: boolean }) {
-  const user = useUser();
-  const [busy, setBusy] = useState(false);
-  const [from, setFrom] = useState<StartChoice>("auto");
-  const [backTo, setBackTo] = useState<string | null>(null);
-  const features = featuresOf(user);
-  const { data: weather } = useFetch(() => (features.weather ? getShiftWeather(shift.id).catch(() => null) : Promise.resolve(null)), [shift.id, shift.startTime, features.weather]);
-
-  const start = Date.parse(shift.startTime);
-  const hasStarted = start <= now;
-  const opensAt = start - CLOCK_IN_OPENS_MINUTES_BEFORE * MINUTE_MS;
-  const role = jobRole(shift.job);
-  const hasJobPin = shift.job.latitude != null;
-  const canClockIn = features.timesheet && !isClockedIn && now >= opensAt;
-  const wantsPlan = features.leaveBy && !hasStarted && !isClockedIn;
-  const { data: plan, isLoading: planLoading } = useLeavePlan(shift, from, wantsPlan);
-
-  const startClock = async () => {
-    setBusy(true);
-    try {
-      await clockIn(shift.id);
-      notify.success(`Clocked in at ${jobName(shift.job)}`);
-    } catch (failure) {
-      notify.error("Couldn’t clock in", { description: errorMessage(failure) });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const openShift = () => openSheet({ kind: "shift", shiftId: shift.id });
-  const openRoute = () => openSheet(plan || (hasJobPin && user.homeLocation) ? { kind: "route", shiftId: shift.id, from } : hasJobPin ? { kind: "home" } : { kind: "job", jobId: shift.jobId });
-  const status = isClockedIn
-    ? `You’re clocked in, ${formatCountdown(shift.endTime)} left`
-    : hasStarted
-      ? `On now, ends in ${formatCountdown(shift.endTime)}`
-      : `${formatDayLabel(new Date(start), new Date(now))}, starts in ${formatCountdown(shift.startTime)}`;
-  const other = plan?.alternatives.includes("home") ? "home" : plan?.alternatives.includes("previousShift") ? "previousShift" : null;
-  const alternative = other ? (
-    <button
-      type="button"
-      onClick={() => {
-        if (other === "home" && plan) setBackTo(plan.from.name);
-        setFrom(other);
-      }}
-      className="mt-0.5 rounded text-xs font-semibold underline underline-offset-2"
-    >
-      {other === "home" ? "From home?" : `From ${backTo ?? "your shift before"}`}
-    </button>
-  ) : null;
-  const routeLabel = plan ? "Route" : !hasJobPin ? "Pin the job to plan the trip" : !user.homeLocation ? "Add home to plan the trip" : "Plan the trip";
-  const solid = "bg-primary-foreground text-primary shadow-[0_1px_2px_rgb(0_0_0/0.14),0_6px_16px_-8px_rgb(0_0_0/0.4)] pointer-fine:hover:shadow-[0_1px_2px_rgb(0_0_0/0.14),0_10px_22px_-8px_rgb(0_0_0/0.45)]";
-  const quiet = "ring-1 ring-primary-foreground/35 ring-inset pointer-fine:hover:bg-primary-well";
-
-  // Home's one loud element, filled with the theme colour. Every word on it is full-strength ink (a faded white on
-  // the accent drops under 4.5:1): hierarchy comes from size and weight.
-  return (
-    <section
-      aria-label="Next shift"
-      className="@container mb-7 rounded-[1.25rem] bg-primary p-5 text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.12),0_12px_32px_-16px_rgb(0_0_0/0.35)] sm:p-6 **:focus-visible:outline-primary-foreground"
-    >
-      <div className="flex items-start gap-3">
-        <button type="button" onClick={openShift} className="min-w-0 flex-1 rounded-lg text-left transition-[scale] duration-150 ease-out active:scale-[0.99]">
-          <span className="block text-sm font-semibold tabular-nums">{status}</span>
-          <span className="mt-1 line-clamp-2 text-3xl font-bold tracking-tight text-balance wrap-anywhere @3xl:text-4xl">{jobName(shift.job)}</span>
-          {role && <span className="mt-0.5 block truncate text-base">{role}</span>}
-        </button>
-        {weather?.status === "ok" && (
-          <button
-            type="button"
-            aria-label={`${formatDegrees(weather.atStart.temperature)}, ${weather.atStart.conditionLabel}. Opens the weather for this shift`}
-            onClick={() => openSheet({ kind: "weather", shiftId: shift.id })}
-            className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary-well px-3.5 text-base font-bold tabular-nums transition-[scale,background-color] duration-150 ease-out active:scale-95 pointer-fine:hover:bg-primary-well-hover"
-          >
-            <WeatherGlyph hour={weather.atStart} className="size-5" />
-            {formatDegrees(weather.atStart.temperature)}
-          </button>
-        )}
-      </div>
-
-      {planLoading && wantsPlan && !plan ? (
-        <div className="mt-6 flex h-16 items-center">
-          <Spinner className="size-4.5" />
-        </div>
-      ) : (
-        <DayLine shift={shift} plan={plan ?? null} now={now} alternative={alternative} />
-      )}
-
-      {/* The one loud button: the trip before the shift, the clock once it's time */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        {!isClockedIn ? (
-          <button type="button" onClick={() => openSheet({ kind: "missed", shiftId: shift.id })} className="rounded-md py-1 text-sm font-semibold underline underline-offset-2">
-            {hasStarted ? "Didn’t make it?" : "Can’t make it?"}
-          </button>
-        ) : (
-          <span />
-        )}
-        <div className="flex flex-wrap items-center justify-end gap-2.5">
-          {features.leaveBy && !hasStarted && !isClockedIn && (
-            <button
-              type="button"
-              onClick={openRoute}
-              className={`group flex h-11 items-center gap-2 rounded-full px-4.5 text-sm font-bold transition-[scale,box-shadow,background-color] duration-150 ease-out active:scale-[0.97] ${canClockIn ? quiet : solid}`}
-            >
-              {plan ? <Route aria-hidden className="size-4.5" /> : <Navigation aria-hidden className="size-4.5" />}
-              {routeLabel}
-              <ChevronRight aria-hidden className="size-4 transition-transform duration-150 ease-out pointer-fine:group-hover:translate-x-0.5" />
-            </button>
-          )}
-          {canClockIn && (
-            <button
-              type="button"
-              onClick={startClock}
-              disabled={busy}
-              aria-busy={busy || undefined}
-              aria-label={`Clock in at ${jobName(shift.job)}`}
-              className={`flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold transition-[scale,opacity,box-shadow] duration-150 ease-out active:scale-[0.97] disabled:opacity-70 ${solid}`}
-            >
-              {busy ? <Spinner className="size-4.5" /> : <Timer aria-hidden className="size-4.5" />}
-              Clock in
-            </button>
-          )}
-          {!canClockIn && features.timesheet && !isClockedIn && !hasStarted && <span className="text-xs font-medium tabular-nums">Clock in opens {formatTime(new Date(opensAt).toISOString())}</span>}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Issues({ issues, now, className = "" }: { issues: Issue[]; now: number; className?: string }) {
   if (issues.length === 0) return null;
   return (
@@ -488,7 +238,10 @@ export function HomePage() {
   });
 
   // Missed shifts never make the card: the user isn't going
+  const cardStyle = usePreference("nextShiftCard");
   const next = upcoming.data?.find((shift) => !shift.missedReason && Date.parse(shift.endTime) > now) ?? null;
+  // The one after it (a card style shows it when it's the same day: two jobs in one day)
+  const afterNext = next ? (upcoming.data?.find((shift) => !shift.missedReason && Date.parse(shift.startTime) >= Date.parse(next.endTime)) ?? null) : null;
   const hasNothingUpcoming = upcoming.data !== null && !next;
 
   // Each step is read from the data, so a tick means it's really done
@@ -642,7 +395,7 @@ export function HomePage() {
               <SkeletonRows rows={1} className="h-44" />
             </div>
           ) : next ? (
-            <UpcomingShiftCard shift={next} now={now} isClockedIn={!!current.data} />
+            <NextShiftCard shift={next} after={afterNext} now={now} isClockedIn={!!current.data} />
           ) : recent.data?.length || nearby.data?.length ? (
             <NoShiftsStrip hadShifts={!!recent.data?.length} />
           ) : showGuide ? null : (
@@ -832,6 +585,8 @@ export function HomePage() {
             </section>
           )}
       </div>
+      {/* The docked next-shift bar floats over the bottom: leave it room so the last row can scroll clear */}
+      {next && cardStyle === "docked" && <div aria-hidden className="h-28" />}
     </>
   );
 }

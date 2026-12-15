@@ -145,7 +145,7 @@ try {
     await shot("05-shift-sheet");
     await sheet().getByRole("button", { name: "Add", exact: true }).click();
     await closed();
-    await ui.getByText(/^Tomorrow, starts in/i).waitFor();
+    await ui.getByRole("region", { name: "Next shift" }).filter({ hasText: "Tomorrow" }).waitFor();
     await page.waitForTimeout(600);
     await shot("06-home");
   });
@@ -283,7 +283,7 @@ try {
   await step("phone width: bottom tabs instead of the sidebar", async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${BASE}/home`);
-    await ui.getByText(/^Tomorrow, starts in/i).waitFor();
+    await ui.getByRole("region", { name: "Next shift" }).filter({ hasText: "Tomorrow" }).waitFor();
     if ((await visible(page.locator("aside")).count()) > 0) throw new Error("the sidebar is showing on a phone");
     if ((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) > 0) throw new Error("the page scrolls sideways");
     await page.waitForTimeout(600);
