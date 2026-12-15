@@ -69,7 +69,7 @@ Status: ✅ done · 🚧 in progress · 📋 planned (decided, not started) · �
 | 5.6 | **Go-live (Mann)** | 📋 | Run `prisma migrate deploy` on production (new tables `error_groups`, `error_samples`); on Render set `ALERT_EMAIL` and `ADMIN_EMAILS`. Until then the app works as before and nothing is recorded. |
 | 5.9 | **Roles (RBAC): owner + admins** | ✅ 2026-12-14 | Owner = `OWNER_EMAILS` (verified only, never removable in-app); admins added/removed by the owner on `/admin/people` after a password step-up; permissions checked on the server every request; refused → 404; history of grants, removals and refusals. **Mann: run `prisma migrate deploy` on production (tables `user_roles`, `admin_audit`), and rename `ADMIN_EMAILS` → `OWNER_EMAILS` on Render (the old name still works).** |
 | 5.7 | Refresh token: leaving a page mid-refresh could sign you out | ✅ 2026-12-14 | The token swapped last works once within 30 s (Okta's default; IETF draft cap 60 s). Layout e2e 3/3 after (was 1 in 3 failing). **Mann: `prisma migrate deploy` on production (table `session_rotations`).** |
-| 5.8 | Lifecycle emails (welcome, onboarding, follow-ups) | 📋 next | Researched against good product companies, then decided per ShiftBuddy. |
+| 5.8 | **Lifecycle emails** | ✅ 2026-12-14 | Confirm-your-email, sharper welcome, get started, last nudge, Sunday week ahead (on by default), a question from Mann, win-back, new sign-in. One check-in per person every 3 days; three switches in Settings; each recorded so it never goes twice; nothing promotional (CASL). **Mann: `prisma migrate deploy` on production (table `lifecycle_emails`); on Render `FEEDBACK_REPLY_TO`; two cron-job.org pings `0,30 20-23 * * 0` and `0,30 0-4 * * 1` (UTC).** |
 
 ## 4. Skills installed (global)
 
