@@ -41,7 +41,8 @@ export function GoogleButton({ onSignedIn, onError, onPendingDeletion }: { onSig
   const draw = () => {
     const google = (window as unknown as { google?: GoogleIdentity }).google;
     if (!google || !holder.current) return;
-    const width = Math.max(200, Math.min(320, Math.floor(box.current?.parentElement?.clientWidth ?? 320)));
+    // Google's frame comes out up to ~18px wider than asked: ask for 20px less than the room
+    const width = Math.max(200, Math.min(320, Math.floor(box.current?.parentElement?.clientWidth ?? 340) - 20));
     const current = themeRef.current;
     if (width === drawnWidth.current && current === drawnTheme.current) return;
     drawnWidth.current = width;
