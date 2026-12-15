@@ -145,7 +145,7 @@ try {
     await shot("05-shift-sheet");
     await sheet().getByRole("button", { name: "Add", exact: true }).click();
     await closed();
-    await ui.getByText(/Upcoming shift · Tomorrow/i).waitFor();
+    await ui.getByText(/^Tomorrow, starts in/i).waitFor();
     await page.waitForTimeout(600);
     await shot("06-home");
   });
@@ -168,11 +168,11 @@ try {
     await ui.getByRole("link", { name: "Shifts" }).first().click();
     await ui.getByRole("heading", { name: "Shifts" }).waitFor(); // Home, with its own Boathouse card, is still on screen for a moment
     // The list row, named from its day column (Home's cards, kept hidden for the way back, also say Boathouse)
-    await ui.getByRole("button", { name: /^Tomorrow.*Boathouse/ }).click();
+    await ui.getByRole("button", { name: /^Tomorrow\s?Boathouse/ }).click();
     await sheet().getByRole("button", { name: "Delete" }).click();
     await ui.getByRole("heading", { name: "No shifts coming up" }).waitFor();
     await ui.getByRole("button", { name: "Undo" }).click();
-    await ui.getByRole("button", { name: /^Tomorrow.*Boathouse/ }).waitFor();
+    await ui.getByRole("button", { name: /^Tomorrow\s?Boathouse/ }).waitFor();
     await shot("08-shifts");
   });
 
@@ -283,7 +283,7 @@ try {
   await step("phone width: bottom tabs instead of the sidebar", async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${BASE}/home`);
-    await ui.getByText(/Upcoming shift · Tomorrow/i).waitFor();
+    await ui.getByText(/^Tomorrow, starts in/i).waitFor();
     if ((await visible(page.locator("aside")).count()) > 0) throw new Error("the sidebar is showing on a phone");
     if ((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) > 0) throw new Error("the page scrolls sideways");
     await page.waitForTimeout(600);
