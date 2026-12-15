@@ -250,20 +250,18 @@ function UpcomingShiftCard({ shift, now, isClockedIn }: { shift: Shift; now: num
 
   const openShift = () => openSheet({ kind: "shift", shiftId: shift.id });
   const countdown = hasStarted ? `started ${formatTime(shift.startTime)}` : `starts in ${formatCountdown(shift.startTime)}`;
-  const timeLabel = "text-xs font-medium";
-  const timeValue = "text-xl font-bold tabular-nums sm:text-2xl";
 
   // Home's one loud element, filled with the theme colour like the phone app's card. Every word on it is full-strength
   // ink: a faded white on the accent drops under 4.5:1, so hierarchy comes from size and weight, and wells sit a step deeper.
   return (
     <section
       aria-label="Next shift"
-      className="mb-7 rounded-[1.25rem] bg-primary p-5 text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.12),0_12px_32px_-16px_rgb(0_0_0/0.35)] sm:p-6 **:focus-visible:outline-primary-foreground"
+      className="@container mb-7 rounded-[1.25rem] bg-primary p-5 text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.12),0_12px_32px_-16px_rgb(0_0_0/0.35)] sm:p-6 **:focus-visible:outline-primary-foreground"
     >
       <div className="flex items-start gap-3">
         <button type="button" onClick={openShift} className="min-w-0 flex-1 rounded-lg text-left transition-[scale] duration-150 ease-out active:scale-[0.99]">
           <span className="block text-xs font-semibold tracking-wide uppercase">{hasStarted ? "Your shift has started" : `Upcoming shift · ${formatDayLabel(new Date(start), new Date(now))}`}</span>
-          <span className="mt-1 line-clamp-2 text-2xl font-bold text-balance wrap-anywhere sm:text-3xl lg:text-4xl">{jobName(shift.job)}</span>
+          <span className="mt-1 line-clamp-2 text-2xl font-bold tracking-tight text-balance wrap-anywhere @lg:text-3xl @3xl:text-4xl">{jobName(shift.job)}</span>
           {role && <span className="mt-0.5 block truncate text-base">{role}</span>}
         </button>
         {/* The weather at the start, or the plain job icon until (or unless) there is one — the corner is never empty */}
@@ -284,20 +282,16 @@ function UpcomingShiftCard({ shift, now, isClockedIn }: { shift: Shift; now: num
         )}
       </div>
 
-      {/* When it runs, when to leave, the clock: stacked on a phone, side by side when there's room */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 pb-2 sm:col-span-2 lg:col-span-1 lg:pb-0">
-          <p>
-            <span className={`block ${timeLabel}`}>Starts</span>
-            <span className={timeValue}>{formatTime(shift.startTime)}</span>
-          </p>
-          <span aria-hidden className="h-10 w-px bg-primary-foreground/25" />
-          <p className="text-right">
-            <span className={`block ${timeLabel}`}>Ends</span>
-            <span className={timeValue}>{formatTime(shift.endTime)}</span>
-          </p>
-        </div>
+      {/* When: one line that never breaks ("9:00 AM – 5:00 PM"), with how long, so the time reads at a glance */}
+      <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-2xl font-bold whitespace-nowrap tabular-nums @lg:text-3xl">
+          {formatTime(shift.startTime)} – {formatTime(shift.endTime)}
+        </span>
+        <span className="rounded-full bg-primary-well px-2 py-0.5 text-sm font-semibold whitespace-nowrap tabular-nums">{formatDuration(Math.round((Date.parse(shift.endTime) - start) / MINUTE_MS))}</span>
+      </p>
 
+      {/* What to do about it: when to leave, and the clock. Side by side once the card itself is wide enough (container query), stacked otherwise */}
+      <div className="mt-4 grid gap-2.5 @xl:grid-cols-2">
         {/* Before the shift: when to leave, and from where. Once it has started there's nowhere to go — say when it ends */}
         {hasStarted || isClockedIn ? (
           <div className="flex min-h-14 items-center gap-2.5 rounded-xl px-3.5 py-2.5 ring-1 ring-primary-foreground/30 ring-inset">
@@ -327,22 +321,24 @@ function UpcomingShiftCard({ shift, now, isClockedIn }: { shift: Shift; now: num
             <span className="text-sm font-semibold tabular-nums">· {countdown}</span>
           </button>
         ) : !hasStarted || isClockedIn ? (
-          <div className="flex min-h-14 flex-col items-center justify-center rounded-xl bg-primary-well px-4 py-2 text-center">
-            <p className="flex items-center gap-2 text-base font-bold tabular-nums">
-              <Timer aria-hidden className="size-4.5" />
-              {isClockedIn ? "You’re clocked in" : `Starts in ${formatCountdown(shift.startTime)}`}
-            </p>
-            {!isClockedIn && features.timesheet && <p className="text-xs tabular-nums">Clock in opens at {formatTime(new Date(opensAt).toISOString())}</p>}
+          <div className="flex min-h-14 items-center gap-2.5 rounded-xl bg-primary-well px-3.5 py-2.5">
+            <Timer aria-hidden className="size-4.5 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[0.9375rem] font-semibold tabular-nums">{isClockedIn ? "You’re clocked in" : `Starts in ${formatCountdown(shift.startTime)}`}</span>
+              {!isClockedIn && features.timesheet && <span className="block truncate text-xs tabular-nums">Clock in opens at {formatTime(new Date(opensAt).toISOString())}</span>}
+            </span>
           </div>
         ) : null}
+      </div>
 
-        {/* Sick, called off…: marked here so the card moves on to the next shift */}
-        {!isClockedIn && (
-          <button type="button" onClick={() => openSheet({ kind: "missed", shiftId: shift.id })} className="self-center rounded-md px-2 py-1 text-sm font-semibold underline underline-offset-2 opacity-90 pointer-fine:hover:opacity-100">
+      {/* Sick, called off…: marked here so the card moves on to the next shift. Its own quiet line, never a stray grid cell */}
+      {!isClockedIn && (
+        <div className="mt-3 flex justify-end">
+          <button type="button" onClick={() => openSheet({ kind: "missed", shiftId: shift.id })} className="rounded-md px-1 py-1 text-sm font-semibold underline underline-offset-2 opacity-90 pointer-fine:hover:opacity-100">
             {hasStarted ? "Didn’t make it?" : "Can’t make it?"}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

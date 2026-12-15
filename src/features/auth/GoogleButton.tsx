@@ -7,6 +7,7 @@ import { errorMessage } from "@/lib/api";
 import type { PendingDeletion } from "@/interfaces/account.d";
 import { pendingDeletionOf } from "@/lib/account";
 import { googleLogin } from "@/lib/auth";
+import { useResolvedMode } from "@/components/theme/useTheme";
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
@@ -28,6 +29,12 @@ export function GoogleButton({ onSignedIn, onError, onPendingDeletion }: { onSig
   const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const drawnWidth = useRef(0);
+  const drawnTheme = useRef("");
+  // Google's own dark button in dark mode: its light one is a white slab on a dark page
+  const mode = useResolvedMode();
+  const theme = mode === "dark" ? "filled_black" : "outline";
+  // Read by draw(), which the resize watcher keeps from its first render (updated in the effect below)
+  const themeRef = useRef(theme);
 
   // Google draws the button at a fixed width: as wide as the form allows, up to 320px, so a
   // 320px phone doesn't scroll sideways. Measured on the parent (this box is hidden at first).
@@ -35,9 +42,11 @@ export function GoogleButton({ onSignedIn, onError, onPendingDeletion }: { onSig
     const google = (window as unknown as { google?: GoogleIdentity }).google;
     if (!google || !holder.current) return;
     const width = Math.max(200, Math.min(320, Math.floor(box.current?.parentElement?.clientWidth ?? 320)));
-    if (width === drawnWidth.current) return;
+    const current = themeRef.current;
+    if (width === drawnWidth.current && current === drawnTheme.current) return;
     drawnWidth.current = width;
-    google.accounts.id.renderButton(holder.current, { theme: "outline", size: "large", shape: "pill", text: "continue_with", width });
+    drawnTheme.current = current;
+    google.accounts.id.renderButton(holder.current, { theme: current, size: "large", shape: "pill", text: "continue_with", width });
   };
 
   // Drawn again when that room changes (a phone turned, a window narrowed)
@@ -48,6 +57,12 @@ export function GoogleButton({ onSignedIn, onError, onPendingDeletion }: { onSig
     watcher.observe(parent);
     return () => watcher.disconnect();
   }, [ready]);
+
+  // The theme changed (Settings, or the device went dark): draw the matching button
+  useEffect(() => {
+    themeRef.current = theme;
+    if (ready) draw();
+  }, [ready, theme]);
 
   if (!CLIENT_ID) return null;
 
@@ -80,7 +95,8 @@ export function GoogleButton({ onSignedIn, onError, onPendingDeletion }: { onSig
           <span className="h-px flex-1 bg-border" />
         </div>
         {/* Its width never holds the form open: the button is redrawn to fit instead */}
-        <div ref={holder} className="flex justify-center overflow-hidden [contain:inline-size]" />
+        {/* color-scheme light: Google's frame is a light page; a dark page around it would paint it an opaque white box */}
+        <div ref={holder} className="flex justify-center overflow-hidden [color-scheme:light] [contain:inline-size]" />
       </div>
     </>
   );
