@@ -152,7 +152,7 @@ function ClockedInCard({ entry, now }: { entry: TimeEntry; now: number }) {
  * shop across the mall), otherwise from home. "From home?" asks the what-if for
  * this shift only; the row's words cross-fade so the swap reads as one change.
  */
-function LeaveRow({ shift, hasJobPin }: { shift: Shift; hasJobPin: boolean }) {
+function LeaveRow({ shift, hasJobPin, primary }: { shift: Shift; hasJobPin: boolean; primary: boolean }) {
   const user = useUser();
   const [from, setFrom] = useState<StartChoice>("auto");
   // The shift before's name, kept for the "back" link while looking at home
@@ -187,7 +187,13 @@ function LeaveRow({ shift, hasJobPin }: { shift: Shift; hasJobPin: boolean }) {
       <button
         type="button"
         onClick={() => openSheet(plan || (hasJobPin && user.homeLocation) ? { kind: "route", shiftId: shift.id, from } : hasJobPin ? { kind: "home" } : { kind: "job", jobId: shift.jobId })}
-        className="flex min-h-14 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left ring-1 ring-primary-foreground/30 transition-[scale,background-color] duration-150 ease-out ring-inset active:scale-[0.98] pointer-fine:hover:bg-primary-well"
+        // The card's call to action before the shift: solid, like a button, saying what it opens.
+        // Outlined only while Clock In is the solid one — two loud buttons would compete
+        className={`group flex min-h-14 items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-[scale,background-color,box-shadow] duration-150 ease-out active:scale-[0.98] ${
+          primary
+            ? "bg-primary-foreground text-primary shadow-[0_1px_2px_rgb(0_0_0/0.14),0_4px_12px_-4px_rgb(0_0_0/0.25)] pointer-fine:hover:shadow-[0_1px_2px_rgb(0_0_0/0.14),0_8px_20px_-6px_rgb(0_0_0/0.35)]"
+            : "ring-1 ring-primary-foreground/30 ring-inset pointer-fine:hover:bg-primary-well"
+        }`}
       >
         {plan ? <DoorOpen aria-hidden className="size-4.5 shrink-0" /> : <Navigation aria-hidden className="size-4.5 shrink-0" />}
         <span className="min-w-0 flex-1">
@@ -205,7 +211,10 @@ function LeaveRow({ shift, hasJobPin }: { shift: Shift; hasJobPin: boolean }) {
             </span>
           )}
         </span>
-        <ChevronRight aria-hidden className="size-4.5 shrink-0 opacity-70" />
+        <span className={`flex shrink-0 items-center gap-0.5 text-sm font-semibold ${primary ? "" : "opacity-80"}`}>
+          {plan ? "Route" : "Set up"}
+          <ChevronRight aria-hidden className="size-4 transition-transform duration-150 ease-out group-active:translate-x-0.5 pointer-fine:group-hover:translate-x-0.5" />
+        </span>
       </button>
       {other && (
         <button
@@ -303,7 +312,7 @@ function UpcomingShiftCard({ shift, now, isClockedIn }: { shift: Shift; now: num
           </div>
         ) : features.leaveBy ? (
           // Keyed by shift: "From home?" is a what-if for this one shift, never carried to the next
-          <LeaveRow key={shift.id} shift={shift} hasJobPin={hasJobPin} />
+          <LeaveRow key={shift.id} shift={shift} hasJobPin={hasJobPin} primary={!canClockIn} />
         ) : null}
 
         {canClockIn ? (
@@ -321,7 +330,8 @@ function UpcomingShiftCard({ shift, now, isClockedIn }: { shift: Shift; now: num
             <span className="text-sm font-semibold tabular-nums">· {countdown}</span>
           </button>
         ) : !hasStarted || isClockedIn ? (
-          <div className="flex min-h-14 items-center gap-2.5 rounded-xl bg-primary-well px-3.5 py-2.5">
+          // Information, not an action: no box, so it never looks like something to press
+          <div className="flex min-h-14 items-center gap-2.5 px-1 py-2.5">
             <Timer aria-hidden className="size-4.5 shrink-0" />
             <span className="min-w-0 flex-1">
               <span className="block text-[0.9375rem] font-semibold tabular-nums">{isClockedIn ? "You’re clocked in" : `Starts in ${formatCountdown(shift.startTime)}`}</span>
