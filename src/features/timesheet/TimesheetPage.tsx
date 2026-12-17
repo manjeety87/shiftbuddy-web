@@ -185,7 +185,7 @@ export function TimesheetPage() {
           ) : !data || !totals ? (
             <SkeletonRows rows={3} />
           ) : (
-            <div className={`grid items-start gap-8 ${hasJobSplit ? "2xl:grid-cols-[minmax(0,1fr)_19rem]" : ""}`}>
+            <div className={`grid grid-cols-1 items-start gap-8 ${hasJobSplit ? "2xl:grid-cols-[minmax(0,1fr)_19rem]" : ""}`}>
               <div className="min-w-0">
                 <section aria-label="Totals" className="mb-5">
                   <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">

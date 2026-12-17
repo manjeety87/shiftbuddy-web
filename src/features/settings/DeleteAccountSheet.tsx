@@ -87,7 +87,7 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
         </Step>
       </ol>
 
-      <div className="mt-6 grid gap-2 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Alternative icon={Download} title="Keep a record first" text="Download a statement of your shifts." onClick={() => openSheet({ kind: "statement" })} />
         <Alternative icon={LogOut} title="Only need a break?" text="Log out instead. Nothing is deleted." onClick={logOut} />
       </div>

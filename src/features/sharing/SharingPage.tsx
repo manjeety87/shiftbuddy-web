@@ -72,7 +72,7 @@ function ScheduleMessageCard() {
       <p className="mt-0.5 mb-3 text-sm text-muted-foreground">A snapshot in plain text, for any chat. It doesn’t update after you send it.</p>
 
       {/* Choices on the left, the result on the right: every change shows at once in what you'll send */}
-      <div className="surface grid overflow-hidden md:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="surface grid grid-cols-1 overflow-hidden md:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-4 border-b border-border p-4 md:border-r md:border-b-0">
           <div>
             <p className={optionLabel}>Which days</p>
@@ -172,7 +172,7 @@ export function SharingPage() {
 
       <ScheduleMessageCard />
 
-      <div className="grid items-start gap-x-8 gap-y-10 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-x-8 gap-y-10 lg:grid-cols-2">
         <section aria-labelledby="live-title">
           <h2 id="live-title" className="text-lg font-semibold">
             Share your live schedule

@@ -104,6 +104,13 @@ try {
   // Someone shares with you: Home shows two people (a test account cannot verify its email, so these replies stand in)
   const owner = { id: "owner-1", name: "Manjeet Yadav" };
   await page.route("**/api/shares/received", (route) => route.fulfill({ json: { success: true, data: [{ id: "share-1", owner, expiresAt: null }] } }));
+  // …and you share with someone: a named row whose email line is long enough to truncate. A grid column
+  // without a set width once grew to fit this line, widening the whole page on a phone (Sharing, 2026-12-16)
+  await page.route("**/api/shares", (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({ json: { success: true, data: [{ id: "out-1", name: "Nirali Patel-Ramaswamy", email: "nirali.patel.ramaswamy.2674@longmail-example.com", status: "active", expiresAt: null }] } })
+      : route.continue(),
+  );
   await page.route("**/api/shares/owner-1/shifts**", (route) =>
     route.fulfill({ json: { success: true, data: { owner, shifts: [1, 26, 50, 75].map((hours, index) => ({ id: `theirs-${index}`, startTime: at(hours), endTime: at(hours + 6), job: { title: "Sales Associate", companyName: "International Clothiers", color: "#866aa0" } })) } } }),
   );

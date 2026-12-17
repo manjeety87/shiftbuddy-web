@@ -48,7 +48,7 @@ export function CustomThemeSheet({ onClose }: { onClose: () => void }) {
         },
       }}
     >
-      <div className="grid gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
         <div className="max-md:order-2">
           <SegmentedControl label="Which side to edit" options={CUSTOM_SIDES} value={side} onChange={setSide} className="mb-1.5 w-full" />
           <p className="mb-4 text-xs text-pretty text-muted-foreground">Light and dark each get their own colours. Auto switches between them with your device.</p>

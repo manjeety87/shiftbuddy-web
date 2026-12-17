@@ -160,7 +160,7 @@ export function JobSheet({ jobId, onClose }: { jobId?: string; onClose: () => vo
       ) : (
         <>
           <FormError>{error}</FormError>
-          <div className="grid gap-x-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
           <TextField label="Workplace" placeholder="e.g. Boathouse" autoFocus={!jobId} maxLength={100} value={values.companyName} onChange={(event) => set("companyName")(event.target.value)} />
           <TextField label="Your role" placeholder="e.g. Sales Associate" maxLength={100} value={values.title} onChange={(event) => set("title")(event.target.value)} />
           </div>
@@ -196,7 +196,7 @@ export function JobSheet({ jobId, onClose }: { jobId?: string; onClose: () => vo
             hint={user.taxDeductionPercent > 0 ? `Estimates take off ${user.taxDeductionPercent}% for deductions (Settings).` : undefined}
           />
 
-          <div className="grid gap-x-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
             <div className="mb-4">
               <SectionLabel className="mb-1.5 font-medium!">You’re paid</SectionLabel>
               <SegmentedControl label="How often you’re paid" options={PAY_FREQUENCIES} value={values.payFrequency} onChange={set("payFrequency")} />

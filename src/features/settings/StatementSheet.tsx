@@ -84,7 +84,7 @@ export function StatementSheet({ jobId: initialJobId, onClose }: { jobId?: strin
       <SectionLabel>Period</SectionLabel>
       <SegmentedControl label="Period" options={RANGES} value={range} onChange={choose} className="mb-4 w-full" />
       {range === "custom" ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DatePicker label="First day" value={from} onChange={setFrom} max={today} />
           <DatePicker label="Last day" value={to} onChange={setTo} max={today} />
           {customError && (
