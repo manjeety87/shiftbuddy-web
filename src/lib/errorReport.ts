@@ -8,8 +8,9 @@ const RELEASE = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7);
 const recent = new Map<string, number>();
 const MIN_GAP_MS = 60000;
 
-// Errors that aren't ours: browser extensions, cross-origin scripts ("Script error."), ResizeObserver chatter
-const IGNORED = [/^Script error\.?$/, /ResizeObserver loop/, /chrome-extension:|moz-extension:|safari-extension:/];
+// Errors that aren't ours: browser extensions, cross-origin scripts ("Script error."), ResizeObserver chatter, and
+// Google's sign-in script (it throws from its own code when its button's page is left mid-draw; nothing to fix here)
+const IGNORED = [/^Script error\.?$/, /ResizeObserver loop/, /chrome-extension:|moz-extension:|safari-extension:/, /accounts\.google\.com\/gsi\/|\/_\/gsi\/_\/js\//];
 
 export const reportError = ({ kind = "crash", error, message, page }: { kind?: "crash" | "notFound"; error?: unknown; message?: string; page?: string }) => {
   if (typeof window === "undefined") return;

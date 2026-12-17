@@ -27,7 +27,7 @@ const page = await context.newPage();
 page.setDefaultTimeout(20000);
 const problems = [];
 page.on("console", (message) => message.type() === "error" && !/status of (401|409|422)|tile\.openstreetmap/.test(message.text()) && problems.push(`console: ${message.text()}`));
-page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
+page.on("pageerror", (error) => /accounts\.google\.com\/gsi\/|\/_\/gsi\/_\/js\//.test(error.stack ?? "") || problems.push(`page error: ${error.message} @ ${page.url()} :: ${(error.stack ?? "").split("\n").slice(0, 4).join(" <- ")}`));
 // The console only says "500"; name the request so a server error can be traced
 page.on("response", (response) => response.status() >= 500 && problems.push(`server error: ${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`));
 

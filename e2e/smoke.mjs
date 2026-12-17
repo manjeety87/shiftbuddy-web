@@ -33,7 +33,7 @@ const page = await context.newPage();
 const problems = [];
 // The browser logs every 401/409 itself; those are judged by the response check below
 page.on("console", (message) => message.type() === "error" && !/status of (401|403|404|409)/.test(message.text()) && problems.push(`console: ${message.text()}`));
-page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
+page.on("pageerror", (error) => /accounts\.google\.com\/gsi\/|\/_\/gsi\/_\/js\//.test(error.stack ?? "") || problems.push(`page error: ${error.message}`));
 page.on("response", (response) => {
   // 401 before login and the 409 from the overlap check are part of the flows
   const isAuth = response.url().includes("/api/auth/");

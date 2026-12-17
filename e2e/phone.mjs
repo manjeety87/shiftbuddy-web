@@ -53,7 +53,7 @@ await hideDevBadge(context);
 const page = await context.newPage();
 page.setDefaultTimeout(15000);
 const problems = [];
-page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
+page.on("pageerror", (error) => /accounts\.google\.com\/gsi\/|\/_\/gsi\/_\/js\//.test(error.stack ?? "") || problems.push(`page error: ${error.message}`));
 
 const settle = () => page.waitForTimeout(450);
 const sheet = () => page.locator("dialog[open]").last();
