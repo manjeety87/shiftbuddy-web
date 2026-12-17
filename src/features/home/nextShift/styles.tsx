@@ -51,7 +51,7 @@ const RouteFirst: Card = ({ view }) => {
       ) : (
         view.trip && <p className="text-sm font-semibold text-muted-foreground">{tripLine(view)}</p>
       )}
-      <button type="button" onClick={view.open.shift} className="-my-1 rounded-md text-left text-sm font-medium text-muted-foreground">
+      <button type="button" onClick={view.open.shift} className="-my-1.5 rounded-md py-1.5 text-left text-sm font-medium text-muted-foreground">
         {view.phase === "before" ? `${view.day === "Today" ? "" : `${view.day} · `}Arrive ${formatTime(view.start)} at ` : "At "}
         <span className="font-semibold text-foreground">{view.job}</span> · ends {formatTime(view.end)}
         {view.trip?.lateMinutes ? <span className="font-semibold text-destructive-ink"> · about {view.trip.lateMinutes} min late</span> : null}
