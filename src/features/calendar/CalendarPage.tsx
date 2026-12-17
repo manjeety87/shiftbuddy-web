@@ -107,7 +107,7 @@ export function CalendarPage() {
       />
 
       {/* With room, the month and the day sit side by side: pick a day on the left, read it on the right */}
-      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div>
           <PeriodNav
             className="mb-3"

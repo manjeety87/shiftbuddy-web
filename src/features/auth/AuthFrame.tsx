@@ -101,7 +101,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
 
   return (
     <AuthEmailContext.Provider value={shared}>
-      <div className="grid min-h-dvh lg:grid-cols-2">
+      <div className="grid grid-cols-1 min-h-dvh lg:grid-cols-2">
         <BrandPanel />
         {/* A phone on its side has little height: less air, so the form's button is not below the fold */}
         <main className="flex flex-col justify-center px-5 py-10 [@media(max-height:480px)]:py-5">

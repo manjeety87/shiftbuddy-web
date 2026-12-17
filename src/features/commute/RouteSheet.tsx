@@ -284,7 +284,7 @@ export function RouteSheet({ shiftId, from: startFrom = "auto", onClose }: { shi
 
   return (
     <Sheet title="Plan your route" onClose={onClose} wide>
-      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         {/* What the trip is: how, from where, to where. It stays put while the trips scroll. */}
         <div className="flex min-w-0 flex-col gap-3 md:sticky md:top-0">
           <SegmentedControl label="How you travel" options={MODES} value={mode} onChange={setMode} />

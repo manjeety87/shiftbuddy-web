@@ -114,7 +114,7 @@ const problems = [];
 const watch = (page) => {
   page.setDefaultTimeout(20000);
   page.on("console", (message) => message.type() === "error" && !/status of (401|409|422|429|503)/.test(message.text()) && problems.push(`console: ${message.text()}`));
-  page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
+  page.on("pageerror", (error) => problems.push(`page error: ${error.message} @ ${page.url()} :: ${(error.stack ?? "").split("\n").slice(0, 5).join(" <- ")}`));
   // The scripted 503 ("fail please") is the test's own
   page.on("response", (response) => response.status() >= 500 && (LIVE || !response.url().endsWith("/assistant/messages")) && problems.push(`server error: ${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`));
 };

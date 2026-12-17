@@ -246,7 +246,7 @@ export function SettingsPage() {
         </div>
       )}
 
-      <div className="grid items-start gap-10 lg:grid-cols-[11rem_minmax(0,44rem)]">
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[11rem_minmax(0,44rem)]">
         {/* With room, the sections are listed beside the page; a phone just scrolls */}
         <nav aria-label="Settings sections" className="sticky top-24 hidden flex-col gap-0.5 lg:flex">
           {SECTIONS.filter((section) => section.id !== "pay" || features.pay).map((section) => (
