@@ -73,7 +73,8 @@ export function GettingStarted({ progress }: { progress: GettingStartedProgress 
         <div className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
       </div>
 
-      <ol className="divide-y divide-border">
+      {/* A wide screen: the steps side by side, in the order they unlock each other, instead of thin rows across the page */}
+      <ol className="divide-y divide-border lg:mt-2 lg:grid lg:auto-cols-fr lg:grid-flow-col lg:divide-x lg:divide-y-0 lg:border-t lg:border-border">
         {steps.map((step) => {
           const body = (
             <>
@@ -83,13 +84,13 @@ export function GettingStarted({ progress }: { progress: GettingStartedProgress 
               >
                 {step.done && <Check className="size-3.5" strokeWidth={3} />}
               </span>
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 lg:flex-none">
                 <span className={`block text-sm font-medium ${step.done ? "text-muted-foreground line-through decoration-faint" : ""}`}>{step.title}</span>
                 {!step.done && <span className="block text-xs text-pretty text-muted-foreground">{step.hint}</span>}
               </span>
-              {step.open && !step.done && <ChevronRight aria-hidden className="size-4 shrink-0 text-faint" />}
+              {step.open && !step.done && <ChevronRight aria-hidden className="size-4 shrink-0 text-faint lg:hidden" />}
               {step.choices && !step.done && (
-                <span className="flex shrink-0 gap-1.5">
+                <span className="flex shrink-0 gap-1.5 lg:mt-auto">
                   {step.choices.map((choice) => (
                     <Button key={choice.label} variant="secondary" size="sm" onClick={choice.onClick}>
                       {choice.label}
@@ -100,14 +101,14 @@ export function GettingStarted({ progress }: { progress: GettingStartedProgress 
             </>
           );
           return (
-            <li key={step.title}>
+            <li key={step.title} className="lg:flex">
               <span className="sr-only">{step.done ? "Done: " : "To do: "}</span>
               {step.open && !step.done ? (
-                <button type="button" onClick={step.open} className="flex w-full items-center gap-3 px-4 py-3 text-left row-hover">
+                <button type="button" onClick={step.open} className="flex w-full items-center gap-3 px-4 py-3 text-left row-hover lg:flex-col lg:items-start lg:gap-2 lg:py-4">
                   {body}
                 </button>
               ) : (
-                <div className="flex items-center gap-3 px-4 py-3">{body}</div>
+                <div className="flex w-full items-center gap-3 px-4 py-3 lg:flex-col lg:items-start lg:gap-2 lg:py-4">{body}</div>
               )}
             </li>
           );

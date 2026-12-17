@@ -27,42 +27,46 @@ const tripLine = (view: NextShiftView) => (view.trip ? (view.trip.lateMinutes > 
 const RouteFirst: Card = ({ view }) => {
   const lead = headline(view);
   return (
-    <section aria-label="Next shift" className={`${CARD} flex flex-col gap-4 p-5`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-muted-foreground">{lead.label}</p>
-          <p className={`text-4xl ${BIG}`}>{formatTime(lead.time)}</p>
+    // A wide card (a desktop Home): what you need to know on the left, what you can do on the right,
+    // instead of one column stretched across the page with the countdown a screen away from the time
+    <section aria-label="Next shift" className={`${CARD} flex flex-col gap-4 p-5 @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_minmax(14rem,auto)] @2xl:items-center @2xl:gap-x-8 @2xl:p-6`}>
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex items-start justify-between gap-3 @2xl:justify-start @2xl:gap-10">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-muted-foreground">{lead.label}</p>
+            <p className={`text-4xl ${BIG}`}>{formatTime(lead.time)}</p>
+          </div>
+          <div className="flex flex-col items-end gap-1.5 @2xl:items-start">
+            <span className="text-sm font-bold text-primary tabular-nums">{lead.until}</span>
+            <WeatherPill view={view} className="bg-muted" />
+          </div>
         </div>
-        <div className="flex flex-col items-end gap-1.5">
-          <span className="text-sm font-bold text-primary tabular-nums">{lead.until}</span>
-          <WeatherPill view={view} className="bg-muted" />
-        </div>
-      </div>
-      {view.trip && view.trip.lines.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
-          {view.trip.lines.map((line, index) => (
-            <span key={`${line}-${index}`} className="flex items-center gap-1.5">
-              {index > 0 && <span aria-hidden className="text-muted-foreground">›</span>}
-              <span className="rounded-lg bg-primary/12 px-2.5 py-1 text-primary">{line}</span>
-            </span>
-          ))}
-          <span className="ml-auto text-muted-foreground tabular-nums">{view.trip.minutes} min</span>
-        </div>
-      ) : (
-        view.trip && <p className="text-sm font-semibold text-muted-foreground">{tripLine(view)}</p>
-      )}
-      <button type="button" onClick={view.open.shift} className="-my-1.5 rounded-md py-1.5 text-left text-sm font-medium text-muted-foreground">
-        {view.phase === "before" ? `${view.day === "Today" ? "" : `${view.day} · `}Arrive ${formatTime(view.start)} at ` : "At "}
-        <span className="font-semibold text-foreground">{view.job}</span> · ends {formatTime(view.end)}
-        {view.trip?.lateMinutes ? <span className="font-semibold text-destructive-ink"> · about {view.trip.lateMinutes} min late</span> : null}
-      </button>
-      {view.alternative && (
-        <button type="button" onClick={view.alternative.choose} className="-mt-2 self-start text-xs font-semibold text-primary underline underline-offset-2">
-          {view.alternative.label}
+        {view.trip && view.trip.lines.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
+            {view.trip.lines.map((line, index) => (
+              <span key={`${line}-${index}`} className="flex items-center gap-1.5">
+                {index > 0 && <span aria-hidden className="text-muted-foreground">›</span>}
+                <span className="rounded-lg bg-primary/12 px-2.5 py-1 text-primary">{line}</span>
+              </span>
+            ))}
+            <span className="ml-auto text-muted-foreground tabular-nums @2xl:ml-3">{view.trip.minutes} min</span>
+          </div>
+        ) : (
+          view.trip && <p className="text-sm font-semibold text-muted-foreground">{tripLine(view)}</p>
+        )}
+        <button type="button" onClick={view.open.shift} className="-my-1.5 rounded-md py-1.5 text-left text-sm font-medium text-muted-foreground">
+          {view.phase === "before" ? `${view.day === "Today" ? "" : `${view.day} · `}Arrive ${formatTime(view.start)} at ` : "At "}
+          <span className="font-semibold text-foreground">{view.job}</span> · ends {formatTime(view.end)}
+          {view.trip?.lateMinutes ? <span className="font-semibold text-destructive-ink"> · about {view.trip.lateMinutes} min late</span> : null}
         </button>
-      )}
-      {/* Shared on a phone-sized card; on a wide one the buttons keep their own size */}
-      <div className="flex gap-2.5 @xl:justify-start">
+        {view.alternative && (
+          <button type="button" onClick={view.alternative.choose} className="-mt-2 self-start text-xs font-semibold text-primary underline underline-offset-2">
+            {view.alternative.label}
+          </button>
+        )}
+      </div>
+      {/* Shared on a phone-sized card; a mid-size one keeps their own size; a wide one stacks them in its own column */}
+      <div className="flex gap-2.5 @xl:justify-start @2xl:flex-col @2xl:self-stretch @2xl:justify-center @2xl:border-l @2xl:border-border @2xl:pl-8">
         <PrimaryButton view={view} surface="card" className="flex-[1.5] @xl:flex-none" />
         <MissedButton view={view} surface="card" className="flex-1 @xl:flex-none" />
       </div>
@@ -125,7 +129,7 @@ const Ring: Card = ({ view }) => {
       <div className="flex w-full min-w-0 flex-col gap-1.5">
         <p className="text-sm font-semibold text-muted-foreground">{lead.label}</p>
         <p className={`text-4xl ${BIG}`}>{formatTime(lead.time)}</p>
-        <button type="button" onClick={view.open.shift} className="truncate text-left text-sm font-semibold text-muted-foreground">
+        <button type="button" onClick={view.open.shift} className="-my-1.5 truncate py-1.5 text-left text-sm font-semibold text-muted-foreground">
           {view.job} · {span(view)}
         </button>
         <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -171,7 +175,7 @@ const Slide: Card = ({ view }) => {
   const lead = headline(view);
   return (
     <section aria-label="Next shift" className={`${CARD} flex flex-col gap-4 p-5`}>
-      <button type="button" onClick={view.open.shift} className="flex items-baseline justify-between gap-3 text-left">
+      <button type="button" onClick={view.open.shift} className="-my-1 flex items-baseline justify-between gap-3 py-1 text-left">
         <span className="truncate text-lg font-bold">{view.job}</span>
         <span className="shrink-0 text-sm font-semibold text-muted-foreground tabular-nums">
           {view.day} · {times(view)}
@@ -304,7 +308,7 @@ const Contrast: Card = ({ view }) => {
         {lead.label.startsWith("Leave") ? "Leave" : lead.label} {formatTime(lead.time).replace(/ (AM|PM)$/, "")}
       </p>
       <p className="text-base font-bold">{lead.until}</p>
-      <button type="button" onClick={view.open.shift} className="truncate text-left text-sm font-semibold opacity-85">
+      <button type="button" onClick={view.open.shift} className="-my-1.5 truncate py-1.5 text-left text-sm font-semibold opacity-85">
         {view.job}
         {view.role ? ` · ${view.role}` : ""} · {times(view)}
       </button>

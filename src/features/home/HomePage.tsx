@@ -424,9 +424,14 @@ export function HomePage() {
         <TodayCard people={todayPeople} now={now} className="max-md:hidden" />
       </div>
 
-      {!!unlogged.data?.length && <UnloggedHoursCard items={unlogged.data} now={now} />}
-
-      <Issues issues={issues} now={now} className="mb-7" />
+      {/* What needs you, as tiles on the same columns as the row under the calendar: a card made
+          for a phone stays phone-wide on a big screen, its buttons next to what they act on */}
+      {(!!unlogged.data?.length || issues.length > 0) && (
+        <div className="mb-7 grid grid-cols-1 items-start gap-7 *:mb-0! md:grid-cols-2 md:gap-6 xl:grid-cols-3">
+          {!!unlogged.data?.length && <UnloggedHoursCard items={unlogged.data} now={now} />}
+          <Issues issues={issues} now={now} />
+        </div>
+      )}
 
           <section aria-label={view === "month" ? monthLabel : "This week"}>
             <div className="mb-3 flex items-center gap-3">

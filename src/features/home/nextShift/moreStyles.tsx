@@ -58,7 +58,7 @@ export function ClockFace({ view }: CardProps) {
       <div className="flex w-full min-w-0 flex-col gap-1.5">
         <p className="text-sm font-semibold text-muted-foreground">{lead.label}</p>
         <p className={`text-4xl ${BIG}`}>{formatTime(target)}</p>
-        <button type="button" onClick={view.open.shift} className="truncate text-left text-sm font-semibold text-muted-foreground">
+        <button type="button" onClick={view.open.shift} className="-my-1.5 truncate py-1.5 text-left text-sm font-semibold text-muted-foreground">
           {view.job} {span(view)}
           {weatherBit(view)}
         </button>
@@ -176,7 +176,7 @@ export function SwipePages({ view }: CardProps) {
           </div>
         ))}
       </div>
-      <div className="absolute inset-x-0 bottom-2.5 flex justify-center gap-1.5">
+      <div className="absolute inset-x-0 bottom-0 flex justify-center">
         {pages.map((item, index) => (
           <button
             key={item.key}
@@ -184,8 +184,11 @@ export function SwipePages({ view }: CardProps) {
             aria-label={`Page ${index + 1}`}
             aria-current={page === index || undefined}
             onClick={() => go(index)}
-            className={`h-1.5 rounded-full bg-primary-foreground transition-[width,opacity] duration-200 ease-out ${page === index ? "w-4.5" : "w-1.5 opacity-40"}`}
-          />
+            // A thumb-sized target (24px) around the small dot it shows
+            className="flex h-6 min-w-6 items-center justify-center px-0.75"
+          >
+            <span aria-hidden className={`h-1.5 rounded-full bg-primary-foreground transition-[width,opacity] duration-200 ease-out ${page === index ? "w-4.5" : "w-1.5 opacity-40"}`} />
+          </button>
         ))}
       </div>
     </section>
@@ -300,7 +303,7 @@ export function FactChips({ view }: CardProps) {
   const extras = [lead.until, times(view), ...(view.trip && view.phase === "before" ? [`${view.trip.minutes} min`] : []), ...(view.weather ? [view.weather.degrees] : [])];
   return (
     <section aria-label="Next shift" className={`${CARD} flex flex-col gap-4 p-5`}>
-      <button type="button" onClick={view.open.shift} className="text-left text-[0.9375rem] font-semibold text-muted-foreground">
+      <button type="button" onClick={view.open.shift} className="-my-1.5 py-1.5 text-left text-[0.9375rem] font-semibold text-muted-foreground">
         {view.job} · {view.day}
       </button>
       <div className="flex flex-wrap gap-2">

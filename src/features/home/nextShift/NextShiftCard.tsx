@@ -13,8 +13,9 @@ export function NextShiftCard({ shift, after, now, isClockedIn }: { shift: Shift
   // Docked: pinned to the bottom of the screen, so nothing sits in Home's flow (Home leaves room at the bottom)
   if (chosen === "docked") return <Card view={view} />;
   return (
-    // The container the card's layout reads: its own width, not the page's
-    <div className="@container mb-7">
+    // The container the card's layout reads: its own width, not the page's. It fills its row,
+    // so beside Home's Today column there is no hole under it
+    <div className="@container mb-7 flex flex-col *:flex-1">
       <Card view={view} />
     </div>
   );

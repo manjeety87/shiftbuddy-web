@@ -9,6 +9,7 @@ import { JobSheet } from "@/features/jobs/JobSheet";
 import { ScanSheet } from "@/features/scan/ScanSheet";
 import { HomeAddressSheet, PasswordSheet, VerifyEmailSheet } from "@/features/settings/AccountSheets";
 import { ArrivalSheet } from "@/features/settings/ArrivalSheet";
+import { CardStyleSheet } from "@/features/settings/CardStyleSheet";
 import { DeleteAccountSheet } from "@/features/settings/DeleteAccountSheet";
 import { StatementSheet } from "@/features/settings/StatementSheet";
 import { SharedSheet } from "@/features/sharing/SharedSheet";
@@ -51,6 +52,8 @@ const render = (request: SheetRequest, onClose: () => void) => {
       return <ThemesSheet onClose={onClose} />;
     case "customTheme":
       return <CustomThemeSheet onClose={onClose} />;
+    case "cardStyle":
+      return <CardStyleSheet onClose={onClose} />;
     case "paySummary":
       return <PaySummarySheet onClose={onClose} />;
     case "scan":

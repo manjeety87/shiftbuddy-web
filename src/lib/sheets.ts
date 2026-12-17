@@ -22,6 +22,7 @@ export type SheetRequest =
   | { kind: "paySummary" }
   | { kind: "themes" }
   | { kind: "customTheme" }
+  | { kind: "cardStyle" }
   | { kind: "welcome"; replay?: boolean }
   | { kind: "arrival" }
   | { kind: "statement"; jobId?: string }
