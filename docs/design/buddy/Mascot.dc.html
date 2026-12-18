@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buddy's moods</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 56px 64px; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px; transition: background-color .25s ease, color .25s ease; {{vars}}; background: var(--background); color: var(--foreground)">
+<div style="display: flex; align-items: flex-end; gap: 32px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 8px; flex: 1 1 520px; min-width: 0">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--primary)">2 · Buddy</p>
+<h1 style="margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -0.02em">Six moods, one for each moment that needs one</h1>
+<p style="margin: 0; max-width: 700px; font-size: 16px; line-height: 1.5; color: var(--muted-foreground)">Buddy is drawn in the app's own colours, so it changes with every theme and with dark mode. Move your pointer over a Buddy and its eyes follow; tap it and it bounces.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-end">
+<div role="radiogroup" aria-label="Theme" style="display: flex; gap: 8px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="4">
+<button type="button" role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid var(--line, rgba(0,0,0,.12)); background: {{t.bg}}; color: var(--foreground); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer">
+<span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 999px; background: {{t.swatch}}"></span>
+{{t.name}}
+</button>
+</sc-for>
+</div>
+<div role="radiogroup" aria-label="Light or dark" style="display: flex; padding: 3px; border-radius: 12px; background: var(--muted)">
+<button type="button" role="radio" aria-checked="{{lightOn}}" onClick="{{toLight}}" style="height: 38px; padding: 0 18px; border: 0; border-radius: 9px; background: {{lightBg}}; color: var(--foreground); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer">Light</button>
+<button type="button" role="radio" aria-checked="{{darkOn}}" onClick="{{toDark}}" style="height: 38px; padding: 0 18px; border: 0; border-radius: 9px; background: {{darkBg}}; color: var(--foreground); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer">Dark</button>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<sc-for list="{{moods}}" as="m" hint-placeholder-count="6">
+<section style="display: flex; align-items: center; gap: 20px; padding: 20px 22px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 10px 28px -16px rgba(0,0,0,0.25)">
+<div style="flex: none; width: 128px; height: 128px; display: flex; align-items: center; justify-content: center">
+<dc-import name="Buddy" mood="{{m.id}}" size="{{buddySize}}" hint-size="120px,120px"></dc-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<h2 style="margin: 0; font-size: 19px; font-weight: 700">{{m.name}}</h2>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted-foreground)">{{m.when}}</p>
+</div>
+</section>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted-foreground)">Built as one small SVG with CSS motion: no player to download, and with Reduce Motion on it stays still. Buddy only appears where a page is empty, waiting or done, never on a list or a form you're working in.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { theme: 'sunsamaFocus', mode: 'light' };
+  }
+  renderVals() {
+    const T = {
+      sunsamaFocus: { name: 'Sunsama Focus', light: ['#f4f1ea', '#2b2a25', '#ffffff', '#e8e3d8', '#6f6d63', '#527558', '#c99a3a', '#457484', '#aa4f42'], dark: ['#1b1a17', '#ede9df', '#262420', '#36332d', '#ada899', '#8db393', '#d9b064', '#86afbd', '#d98273'] },
+      clayStudio: { name: 'Clay Studio', light: ['#f6f0e9', '#2e2823', '#ffffff', '#ece3d8', '#776b5f', '#a25a3d', '#c9973e', '#4d7284', '#ad4d39'], dark: ['#1d1917', '#efe7df', '#292320', '#39312c', '#b3a699', '#d08e72', '#d9ae62', '#88adbd', '#d98273'] },
+      harborMist: { name: 'Harbor Mist', light: ['#f0f2f0', '#232a2d', '#ffffff', '#e0e5e2', '#646f73', '#4d728c', '#c29a45', '#4d728c', '#a75149'], dark: ['#171a1c', '#e4e9ea', '#212628', '#2f3639', '#a0abaf', '#86abc6', '#d6b166', '#86abc6', '#d98273'] },
+      lavenderDusk: { name: 'Lavender Dusk', light: ['#f3f0f2', '#2a252d', '#ffffff', '#e6e0e5', '#736a79', '#7d6197', '#c3984a', '#4d728c', '#a74f59'], dark: ['#1b181d', '#ebe5ee', '#262229', '#353038', '#ada3b3', '#b49acb', '#d8b06a', '#8fabc8', '#d98273'] }
+    };
+    const keys = ['--background', '--foreground', '--card', '--muted', '--muted-foreground', '--primary', '--warning', '--info', '--destructive'];
+    const now = T[this.state.theme][this.state.mode];
+    const vars = keys.map((k, i) => `${k}: ${now[i]}`).join('; ') + `; --line: color-mix(in oklab, ${now[1]} 14%, transparent)`;
+    const dark = this.state.mode === 'dark';
+    return {
+      vars,
+      buddySize: 120,
+      themes: Object.entries(T).map(([id, t]) => ({ name: t.name, swatch: t[this.state.mode][5], on: String(id === this.state.theme), bg: id === this.state.theme ? 'var(--card)' : 'transparent', pick: () => this.setState({ theme: id }) })),
+      lightOn: String(!dark), darkOn: String(dark),
+      lightBg: dark ? 'transparent' : 'var(--card)', darkBg: dark ? 'var(--card)' : 'transparent',
+      toLight: () => this.setState({ mode: 'light' }), toDark: () => this.setState({ mode: 'dark' }),
+      moods: [
+        { id: 'wave', name: 'Hello', when: 'The welcome slides for a new account, and signing in.' },
+        { id: 'idle', name: 'Ready', when: 'Loading screens, in place of today’s pulsing "S"; the sidebar logo.' },
+        { id: 'sleep', name: 'Day off', when: 'No shifts coming up; a week with nothing on; nobody sharing yet.' },
+        { id: 'think', name: 'Reading', when: 'While a photo of your schedule is being read (Scan).' },
+        { id: 'worried', name: 'Heads-up', when: 'Two shifts overlap, or you can’t get from one to the next in time.' },
+        { id: 'celebrate', name: 'Done', when: 'Getting started finished; every hour added; a first week saved.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

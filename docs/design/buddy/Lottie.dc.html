@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lottie or SVG and CSS</title>
+<script src="./support.js"></script>
+<script src="/_blob/b39f7b642ebc0d0569efe61ece54a645"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 760px; box-sizing: border-box; padding: 48px 64px; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px; transition: background-color .25s ease, color .25s ease; {{vars}}; background: var(--background); color: var(--foreground)">
+<div style="display: flex; align-items: flex-end; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--primary)">4 · The format</p>
+<h1 style="margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -0.02em">The same “Done” animation, two ways</h1>
+<p style="margin: 0; max-width: 760px; font-size: 16px; line-height: 1.5; color: var(--muted-foreground)">Left: a Lottie file (the animated JSON) played by Lottie’s own player. Right: Buddy as SVG with CSS motion. Switch to dark and watch which one follows the app.</p>
+</div>
+<div role="radiogroup" aria-label="Light or dark" style="display: flex; padding: 3px; border-radius: 12px; background: var(--muted)">
+<button type="button" role="radio" aria-checked="{{lightOn}}" onClick="{{toLight}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 9px; background: {{lightBg}}; color: var(--foreground); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer">Light</button>
+<button type="button" role="radio" aria-checked="{{darkOn}}" onClick="{{toDark}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 9px; background: {{darkBg}}; color: var(--foreground); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer">Dark</button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<section style="display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 24px; background: var(--card)">
+<div style="display: flex; align-items: baseline; gap: 10px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Lottie JSON</h2>
+<p style="margin: 0; font-size: 13px; color: var(--muted-foreground)">buddy-celebrate.json, played by lottie-web</p>
+</div>
+<div style="height: 220px; display: flex; align-items: center; justify-content: center; border-radius: 18px; background: var(--background)">
+<div ref="{{lottieBox}}" aria-label="Buddy celebrating, as a Lottie animation" role="img" style="width: 200px; height: 200px"></div>
+</div>
+<sc-for list="{{lottieFacts}}" as="f" hint-placeholder-count="4">
+<div style="display: flex; gap: 12px; font-size: 14px; line-height: 1.45"><p style="margin: 0; width: 150px; flex: none; color: var(--muted-foreground)">{{f.k}}</p><p style="margin: 0; font-weight: 500">{{f.v}}</p></div>
+</sc-for>
+</section>
+<section style="display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 24px; background: var(--card); box-shadow: 0 0 0 2px var(--primary)">
+<div style="display: flex; align-items: baseline; gap: 10px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">SVG + CSS</h2>
+<p style="margin: 0; font-size: 13px; color: var(--muted-foreground)">my recommendation</p>
+</div>
+<div style="height: 220px; display: flex; align-items: center; justify-content: center; border-radius: 18px; background: var(--background)">
+<dc-import name="Buddy" mood="celebrate" size="{{s170}}" hint-size="170px,170px"></dc-import>
+</div>
+<sc-for list="{{svgFacts}}" as="f" hint-placeholder-count="4">
+<div style="display: flex; gap: 12px; font-size: 14px; line-height: 1.45"><p style="margin: 0; width: 150px; flex: none; color: var(--muted-foreground)">{{f.k}}</p><p style="margin: 0; font-weight: 500">{{f.v}}</p></div>
+</sc-for>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: 'light' };
+    this.box = null;
+    this.anim = null;
+    this.motion = null;
+    this.onMotion = () => this.applyMotion();
+  }
+  componentDidMount() {
+    this.motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.motion.addEventListener('change', this.onMotion);
+    if (this.box && window.lottie) {
+      this.anim = window.lottie.loadAnimation({ container: this.box, renderer: 'svg', loop: true, autoplay: false, path: '/_blob/cec819b21f0ce30670c2ed37e11dea96' });
+      this.anim.addEventListener('DOMLoaded', this.onMotion);
+    }
+  }
+  componentWillUnmount() {
+    if (this.motion) this.motion.removeEventListener('change', this.onMotion);
+    if (this.anim) this.anim.destroy();
+  }
+  // Reduce Motion: hold the top of the jump instead of playing
+  applyMotion() {
+    if (!this.anim) return;
+    if (this.motion && this.motion.matches) this.anim.goToAndStop(23, true);
+    else this.anim.play();
+  }
+  renderVals() {
+    const dark = this.state.mode === 'dark';
+    const v = dark
+      ? ['#1b1a17', '#ede9df', '#262420', '#36332d', '#ada899', '#8db393', '#d9b064', '#86afbd', '#d98273']
+      : ['#f4f1ea', '#2b2a25', '#ffffff', '#e8e3d8', '#6f6d63', '#527558', '#c99a3a', '#457484', '#aa4f42'];
+    const keys = ['--background', '--foreground', '--card', '--muted', '--muted-foreground', '--primary', '--warning', '--info', '--destructive'];
+    return {
+      vars: keys.map((k, i) => `${k}: ${v[i]}`).join('; '),
+      s170: 170,
+      lottieBox: (el) => { this.box = el; },
+      lightOn: String(!dark), darkOn: String(dark),
+      lightBg: dark ? 'transparent' : 'var(--card)', darkBg: dark ? 'var(--card)' : 'transparent',
+      toLight: () => this.setState({ mode: 'light' }), toDark: () => this.setState({ mode: 'dark' }),
+      lottieFacts: [
+        { k: 'Download', v: '45 KB player (gzipped) + 1 KB file' },
+        { k: 'Themes', v: 'Colours are fixed in the file: one green, whatever theme or mode is on' },
+        { k: 'Interaction', v: 'Play, pause, jump to a frame' },
+        { k: 'Made in', v: 'After Effects or LottieFiles, or generated as code (this one)' }
+      ],
+      svgFacts: [
+        { k: 'Download', v: 'Nothing extra: about 3 KB inside the page' },
+        { k: 'Themes', v: 'Drawn in the theme’s colours: all 17 themes, light and dark' },
+        { k: 'Interaction', v: 'Eyes follow the pointer, a tap bounces it, a mood per app state' },
+        { k: 'Made in', v: 'Code in the app, like every other screen' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

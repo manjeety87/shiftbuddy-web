@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buddy in the app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; box-sizing: border-box; padding: 48px 64px; background: #e9e4d9; color: #2b2a25; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 28px; --background: #f4f1ea; --foreground: #2b2a25; --card: #ffffff; --muted: #e8e3d8; --muted-foreground: #6f6d63; --primary: #527558; --warning: #c99a3a; --info: #457484; --destructive: #aa4f42">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #527558">3 · In the app</p>
+<h1 style="margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -0.02em">Where Buddy shows up: empty, done, or waiting</h1>
+</div>
+<div style="display: flex; gap: 48px; justify-content: center">
+
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center">
+<div style="width: 360px; height: 740px; border-radius: 40px; background: #f4f1ea; box-shadow: 0 0 0 10px #2b2a25, 0 30px 60px -20px rgba(0,0,0,.35); overflow: hidden; display: flex; flex-direction: column">
+<div style="flex: 1; padding: 28px 20px 0; display: flex; flex-direction: column; gap: 18px">
+<div>
+<p style="margin: 0; font-size: 12px; color: #6f6d63">Thursday, December 17</p>
+<p style="margin: 2px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">Good morning</p>
+</div>
+<section style="display: flex; flex-direction: column; align-items: center; text-align: center; padding: 28px 22px 26px; border-radius: 20px; border: 1.5px dashed #cfc8b8">
+<dc-import name="Buddy" mood="sleep" size="{{s110}}" hint-size="110px,110px"></dc-import>
+<h2 style="margin: 10px 0 0; font-size: 18px; font-weight: 700">No shifts coming up</h2>
+<p style="margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: #6f6d63">Add a shift yourself, or scan a photo of your schedule and we’ll read the shifts from it.</p>
+<div style="display: flex; gap: 8px; margin-top: 18px">
+<button type="button" style="height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #527558; color: #fff; font: 600 14px Inter, system-ui, sans-serif">Add Shift</button>
+<button type="button" style="height: 44px; padding: 0 18px; border: 1px solid #e0dacd; border-radius: 12px; background: #fff; color: #2b2a25; font: 600 14px Inter, system-ui, sans-serif">Scan Schedule</button>
+</div>
+</section>
+</div>
+<nav aria-label="Tabs" style="display: flex; justify-content: space-around; padding: 10px 8px 22px; border-top: 1px solid #e3ddd1; background: rgba(244,241,234,.92)">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 56px; font-size: 11px; font-weight: 500; text-decoration: none; color: {{t.color}}">
+<span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 7px; border: 2px solid currentColor; box-sizing: border-box"></span>{{t.name}}</a>
+</sc-for>
+</nav>
+</div>
+<p style="margin: 0; font-size: 14px; font-weight: 600">Home, nothing coming up</p>
+<p style="margin: -6px 0 0; font-size: 13px; color: #6f6d63">Day off · replaces the plain icon</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center">
+<div style="width: 360px; height: 740px; border-radius: 40px; background: #f4f1ea; box-shadow: 0 0 0 10px #2b2a25, 0 30px 60px -20px rgba(0,0,0,.35); overflow: hidden; display: flex; flex-direction: column">
+<div style="flex: 1; padding: 28px 20px 0; display: flex; flex-direction: column; gap: 18px">
+<div>
+<p style="margin: 0; font-size: 12px; color: #6f6d63">Thursday, December 17</p>
+<p style="margin: 2px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">Good morning</p>
+</div>
+<section style="display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 8px 24px -14px rgba(0,0,0,.2)">
+<dc-import name="Buddy" mood="celebrate" size="{{s84}}" hint-size="84px,84px"></dc-import>
+<div style="min-width: 0">
+<h2 style="margin: 0; font-size: 17px; font-weight: 700">You’re all set</h2>
+<p style="margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: #6f6d63">All four steps done. Your next shift, the trip and the weather now show here.</p>
+</div>
+</section>
+<section style="padding: 18px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 8px 24px -14px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start">
+<div>
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #6f6d63">Leave home by</p>
+<p style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">7:38 AM</p>
+</div>
+<p style="margin: 0; font-size: 13px; font-weight: 700; color: #527558">in 1h 12m</p>
+</div>
+<p style="margin: 0; font-size: 13px; color: #6f6d63">Arrive 9:00 AM at <strong style="color: #2b2a25">Boathouse</strong> · ends 5:00 PM</p>
+<button type="button" style="height: 44px; border: 0; border-radius: 999px; background: #527558; color: #fff; font: 700 14px Inter, system-ui, sans-serif">Open route</button>
+</section>
+</div>
+<nav aria-label="Tabs" style="display: flex; justify-content: space-around; padding: 10px 8px 22px; border-top: 1px solid #e3ddd1; background: rgba(244,241,234,.92)">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 56px; font-size: 11px; font-weight: 500; text-decoration: none; color: {{t.color}}">
+<span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 7px; border: 2px solid currentColor; box-sizing: border-box"></span>{{t.name}}</a>
+</sc-for>
+</nav>
+</div>
+<p style="margin: 0; font-size: 14px; font-weight: 600">Getting started, finished</p>
+<p style="margin: -6px 0 0; font-size: 13px; color: #6f6d63">Done · shown once, then it leaves Home</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center">
+<div style="width: 360px; height: 740px; border-radius: 40px; background: #8f8b82; box-shadow: 0 0 0 10px #2b2a25, 0 30px 60px -20px rgba(0,0,0,.35); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end">
+<div style="background: #f4f1ea; border-radius: 22px 22px 0 0; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; height: 56px; padding: 0 12px 0 20px; border-bottom: 1px solid #e3ddd1">
+<h2 style="margin: 0; flex: 1; font-size: 18px; font-weight: 700">Scan Schedule</h2>
+<button type="button" aria-label="Close" style="width: 44px; height: 44px; border: 0; background: none; color: #6f6d63; font-size: 22px">×</button>
+</div>
+<div style="padding: 30px 24px 26px; display: flex; flex-direction: column; align-items: center; text-align: center">
+<dc-import name="Buddy" mood="think" size="{{s120}}" hint-size="120px,120px"></dc-import>
+<p style="margin: 12px 0 0; font-size: 17px; font-weight: 700">Reading your schedule…</p>
+<p style="margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: #6f6d63">Finding the dates and times in your photo. You’ll check each shift before anything is saved.</p>
+<div style="width: 100%; height: 6px; margin-top: 22px; border-radius: 999px; background: #e8e3d8; overflow: hidden">
+<div style="width: 62%; height: 100%; border-radius: 999px; background: #527558"></div>
+</div>
+</div>
+<div style="display: flex; justify-content: flex-end; padding: 12px 20px 26px; border-top: 1px solid #e3ddd1">
+<button type="button" style="height: 44px; padding: 0 18px; border: 1px solid #e0dacd; border-radius: 12px; background: #fff; color: #2b2a25; font: 600 14px Inter, system-ui, sans-serif">Cancel</button>
+</div>
+</div>
+</div>
+<p style="margin: 0; font-size: 14px; font-weight: 600">Scan, reading a photo</p>
+<p style="margin: -6px 0 0; font-size: 13px; color: #6f6d63">Reading · the wait feels shorter with something alive</p>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['Home', 'Shifts', 'Calendar', 'Jobs', 'Settings'];
+    return {
+      s110: 110, s84: 84, s120: 120,
+      tabs: names.map((name, i) => ({ name, color: i === 0 ? '#527558' : '#6f6d63' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The ShiftBuddy mark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 56px 64px; background: #f4f1ea; color: #2b2a25; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #527558">1 · The mark</p>
+<h1 style="margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -0.02em">Three directions for the ShiftBuddy icon</h1>
+<p style="margin: 0; max-width: 780px; font-size: 16px; line-height: 1.5; color: #6f6d63">One shape for the app icon, the browser tab and the sidebar, replacing today's "S". Each is drawn at the sizes it really appears: a home screen, a tab (32), a favicon (16), and on a dark page.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<sc-for list="{{concepts}}" as="c" hint-placeholder-count="3">
+<section style="background: #ffffff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 8px 24px -12px rgba(0,0,0,0.12)">
+<div style="display: flex; align-items: center; gap: 20px">
+<dc-import name="Mark" concept="{{c.id}}" size="{{big}}" hint-size="112px,112px"></dc-import>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<p style="margin: 0; font-size: 12px; font-weight: 600; color: #6f6d63">{{c.letter}}</p>
+<h2 style="margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.01em">{{c.name}}</h2>
+<p style="margin: 0; font-size: 12px; font-weight: 600; color: #527558">{{c.tag}}</p>
+</div>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #55534b">{{c.why}}</p>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 18px; padding: 14px 16px; border-radius: 16px; background: #f4f1ea">
+<dc-import name="Mark" concept="{{c.id}}" size="{{s64}}" hint-size="56px,56px"></dc-import>
+<dc-import name="Mark" concept="{{c.id}}" size="{{s32}}" hint-size="32px,32px"></dc-import>
+<dc-import name="Mark" concept="{{c.id}}" size="{{s16}}" hint-size="16px,16px"></dc-import>
+<p style="margin: 0 0 0 auto; font-size: 12px; color: #6f6d63">56 · 32 · 16 px</p>
+</div>
+<div style="display: flex; align-items: center; gap: 18px; padding: 14px 16px; border-radius: 16px; background: #1b1a17">
+<dc-import name="Mark" concept="{{c.id}}" size="{{s64}}" hint-size="56px,56px"></dc-import>
+<dc-import name="Mark" concept="{{c.id}}" size="{{s32}}" hint-size="32px,32px"></dc-import>
+<dc-import name="Mark" concept="{{c.id}}" size="{{s16}}" hint-size="16px,16px"></dc-import>
+<p style="margin: 0 0 0 auto; font-size: 12px; color: #ada899">On a dark page</p>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; border: 1px solid #e8e3d8">
+<dc-import name="Mark" concept="{{c.id}}" size="{{s28}}" hint-size="28px,28px"></dc-import>
+<p style="margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.01em">ShiftBuddy</p>
+<p style="margin: 0 0 0 auto; font-size: 12px; color: #6f6d63">Sidebar</p>
+</div>
+</div>
+</section>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #6f6d63">My pick: <strong style="color: #2b2a25">A</strong>. The same face becomes Buddy, the mascot on the next board, so the icon and the illustrations are one character (the way Duolingo's owl is both).</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      big: 112, s64: 56, s32: 32, s16: 16, s28: 28,
+      concepts: [
+        { id: 'a', letter: 'A', name: 'Stopwatch buddy', tag: 'Friendly · becomes the mascot', why: 'A stopwatch with a face: time, and a buddy. The crown on top keeps it a watch at 16 px; the eyes and smile are what make it ShiftBuddy and not another clock app.' },
+        { id: 'b', letter: 'B', name: 'Shift loop', tag: 'Calm · no character', why: 'A clock hand inside a turning arrow: shifts that come round again. Reads clearly at every size, but says "time" more than "buddy", and it can’t become a character.' },
+        { id: 'c', letter: 'C', name: 'Calendar check', tag: 'Plain · says what it does', why: 'A calendar page with a tick: your schedule, sorted. Clear at a glance, but close to many calendar and to-do icons in an app store.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

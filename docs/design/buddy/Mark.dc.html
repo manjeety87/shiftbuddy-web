@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ShiftBuddy mark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<svg width="{{size}}" height="{{size}}" viewBox="0 0 100 100" role="img" aria-label="{{label}}" style="display: block">
+<sc-if value="{{isA}}" hint-placeholder-val="{{ true }}">
+<rect width="100" height="100" rx="23" fill="#527558"></rect>
+<rect x="43" y="12" width="14" height="9" rx="3.5" fill="#f4f1ea"></rect>
+<circle cx="50" cy="56" r="31" fill="#f4f1ea"></circle>
+<rect x="48.5" y="28.5" width="3" height="6" rx="1.5" fill="#527558" opacity="0.45"></rect>
+<ellipse cx="40.5" cy="52" rx="3.8" ry="4.8" fill="#2b2a25"></ellipse>
+<ellipse cx="59.5" cy="52" rx="3.8" ry="4.8" fill="#2b2a25"></ellipse>
+<path d="M39 64.5 Q50 73.5 61 64.5" fill="none" stroke="#2b2a25" stroke-width="4.2" stroke-linecap="round"></path>
+</sc-if>
+<sc-if value="{{isB}}" hint-placeholder-val="{{ false }}">
+<rect width="100" height="100" rx="23" fill="#527558"></rect>
+<path d="M73.4 36.5 A27 27 0 1 0 77 52" fill="none" stroke="#f4f1ea" stroke-width="8" stroke-linecap="round"></path>
+<path d="M64 33.5 L76.5 34.5 L75 22" fill="none" stroke="#f4f1ea" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M50 35 V51 L60 57" fill="none" stroke="#f4f1ea" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
+</sc-if>
+<sc-if value="{{isC}}" hint-placeholder-val="{{ false }}">
+<rect width="100" height="100" rx="23" fill="#527558"></rect>
+<rect x="21" y="27" width="58" height="52" rx="11" fill="#f4f1ea"></rect>
+<rect x="21" y="27" width="58" height="14" rx="7" fill="#dfe8df"></rect>
+<rect x="33" y="18" width="7" height="16" rx="3.5" fill="#f4f1ea"></rect>
+<rect x="60" y="18" width="7" height="16" rx="3.5" fill="#f4f1ea"></rect>
+<path d="M37 59 L46.5 68 L64 50" fill="none" stroke="#527558" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</sc-if>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"concept":{"editor":"enum","options":["a","b","c"],"default":"a"},"size":{"editor":"int","default":160,"min":12,"max":512},"$preview":{"width":160,"height":160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const concept = this.props.concept ?? 'a';
+    const names = { a: 'ShiftBuddy: stopwatch buddy', b: 'ShiftBuddy: shift loop', c: 'ShiftBuddy: calendar check' };
+    return { size: Number(this.props.size ?? 160), isA: concept === 'a', isB: concept === 'b', isC: concept === 'c', label: names[concept] ?? names.a };
+  }
+}
+</script>
+</body>
+</html>
