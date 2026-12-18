@@ -172,6 +172,7 @@ export function TimeEntrySheet({ entryId, shiftId, jobId: startJobId, onClose }:
 
   return (
     <Sheet
+      busy={busy !== null}
       ref={sheet}
       title={entry ? jobName(entry.job) : (shiftJob ?? "Add Hours")}
       onClose={onClose}

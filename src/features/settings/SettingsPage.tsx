@@ -363,7 +363,7 @@ export function SettingsPage() {
             </div>
           </Section>
 
-          <Section id="customize" title="Customize" open={open} description="Choose how Home shows your next shift. More ways to make ShiftBuddy yours will appear here. Saved on this browser.">
+          <Section id="customize" title="Customize" open={open} description="Choose your Buddy and how Home shows your next shift. Saved on this browser.">
             <Customize />
           </Section>
 

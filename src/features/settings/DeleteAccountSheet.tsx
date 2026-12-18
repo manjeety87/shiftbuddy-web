@@ -60,7 +60,7 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Sheet title="Delete account" onClose={onClose} isDirty={secret.length > 0} cancelOnly>
+    <Sheet title="Delete account" onClose={onClose} isDirty={secret.length > 0} busy={busy} cancelOnly>
       <p className="text-sm text-pretty text-muted-foreground">We’re sorry to see you go. Here’s exactly what happens, so there are no surprises.</p>
 
       <h3 className="mt-5 mb-2 text-sm font-semibold">Deleted with your account</h3>

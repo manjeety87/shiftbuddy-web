@@ -138,6 +138,7 @@ export function JobSheet({ jobId, onClose }: { jobId?: string; onClose: () => vo
 
   return (
     <Sheet
+      busy={busy !== null}
       ref={sheet}
       title={jobId ? "Edit Job" : "New Job"}
       onClose={onClose}

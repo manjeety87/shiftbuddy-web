@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, ClipboardList, FileDown, Plus } from "lucide-react";
+import { ChevronRight, FileDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { PeriodNav } from "@/components/PeriodNav";
@@ -129,7 +129,7 @@ export function TimesheetPage() {
       />
 
       {hasNoJobs ? (
-        <EmptyState icon={ClipboardList} title="Add a job first" action={<Button onClick={() => openSheet({ kind: "job" })}>Add Job</Button>}>
+        <EmptyState buddy="wave" title="Add a job first" action={<Button onClick={() => openSheet({ kind: "job" })}>Add Job</Button>}>
           Hours are kept per job, so a timesheet starts with one.
         </EmptyState>
       ) : (

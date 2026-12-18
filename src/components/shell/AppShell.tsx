@@ -1,5 +1,6 @@
 "use client";
 
+import { Buddy } from "@/components/Buddy";
 import { Mic } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -9,7 +10,7 @@ import { updateProfile } from "@/lib/auth";
 import { deviceTimeZone } from "@/lib/dateUtils";
 import { useSession } from "@/lib/session";
 import { closeAllSheets, openNewShift } from "@/lib/sheets";
-import { LoadError } from "../ui/States";
+import { LoadError, useLoadingStage } from "../ui/States";
 import { BottomNav } from "./BottomNav";
 import { CommandPalette } from "./CommandPalette";
 import { SheetHost } from "./SheetHost";
@@ -82,7 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (session.status !== "signedIn") {
     return (
       <div role="status" aria-label="Loading" className="flex min-h-dvh items-center justify-center">
-        <span className="flex size-10 animate-pulse items-center justify-center rounded-xl bg-primary text-lg font-bold text-primary-foreground">S</span>
+        <StartupLoading />
       </div>
     );
   }
@@ -114,6 +115,20 @@ export function AppShell({ children }: { children: ReactNode }) {
       {searching && <CommandPalette onClose={() => setSearching(false)} />}
       {/* Keyed by person, like the page: one account’s conversation never shows for the next */}
       <Assistant key={`assistant-${session.user.id}`} />
+    </div>
+  );
+}
+
+/** The first screen while the session is checked: Buddy running, then words if it takes a while. */
+function StartupLoading() {
+  const stage = useLoadingStage();
+  return (
+    <div className="flex flex-col items-center text-center">
+      <Buddy mood="loading" size={88} />
+      {/* Height kept from the start, so Buddy doesn't move when the words come */}
+      <p aria-live="polite" className={`mt-4 h-10 max-w-64 text-sm text-pretty text-muted-foreground transition-opacity duration-300 ${stage === "quick" ? "opacity-0" : "opacity-100"}`}>
+        {stage === "verySlow" ? "Still loading… a slow connection can take a moment." : "Getting your shifts…"}
+      </p>
     </div>
   );
 }

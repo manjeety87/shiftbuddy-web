@@ -187,6 +187,7 @@ export function ShiftSheet({ shiftId, date, onClose }: { shiftId?: string; date?
 
   return (
     <Sheet
+      busy={busy !== null}
       ref={sheet}
       title={shiftId ? "Edit Shift" : "New Shift"}
       onClose={onClose}

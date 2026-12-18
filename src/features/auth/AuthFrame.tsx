@@ -1,5 +1,6 @@
 "use client";
 
+import { BuddyMark } from "@/components/BuddyMark";
 import { CalendarCheck, Navigation, ScanLine, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -47,9 +48,7 @@ function BrandPanel() {
     <aside className="hidden justify-end border-r border-border bg-sidebar lg:flex">
       <div className={`flex flex-col p-12 xl:p-16 ${HALF}`}>
         <div className="flex items-center gap-2.5">
-          <span aria-hidden className="flex size-8 items-center justify-center rounded-[10px] bg-primary text-base font-bold text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]">
-            S
-          </span>
+          <BuddyMark size={32} />
           <span className="text-lg font-semibold">ShiftBuddy</span>
         </div>
 
@@ -108,9 +107,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
           <div className={HALF}>
             <div className="mx-auto w-full max-w-[22rem] sm:max-w-[24rem]">
               <div className="mb-10 flex items-center gap-2.5 lg:hidden [@media(max-height:480px)]:mb-5">
-                <span aria-hidden className="flex size-8 items-center justify-center rounded-[10px] bg-primary text-base font-bold text-primary-foreground">
-                  S
-                </span>
+                <BuddyMark size={32} />
                 <span className="text-lg font-semibold">ShiftBuddy</span>
               </div>
               {children}

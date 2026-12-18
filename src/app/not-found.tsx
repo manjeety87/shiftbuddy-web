@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Buddy } from "@/components/Buddy";
 import Link from "next/link";
 import { ReportNotFound } from "@/components/ReportNotFound";
 
@@ -9,9 +10,7 @@ export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-start justify-center px-6 py-10">
       <ReportNotFound />
-      <span aria-hidden className="mb-6 flex size-9 items-center justify-center rounded-[10px] bg-primary text-base font-bold text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]">
-        S
-      </span>
+      <Buddy mood="worried" size={88} interactive className="-ml-2 mb-4" />
       <p className="text-sm font-semibold text-primary tabular-nums">404</p>
       <h1 className="mt-1 text-3xl font-bold text-balance">This page doesn’t exist</h1>
       <p className="mt-2 text-base text-pretty text-muted-foreground">The link may be old, or the address has a typo. Your shifts are where you left them.</p>

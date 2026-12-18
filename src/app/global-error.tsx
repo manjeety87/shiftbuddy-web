@@ -28,6 +28,17 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
           a { color: var(--ink); background: var(--card); border: 1px solid color-mix(in srgb, var(--soft) 30%, transparent); }
         `}</style>
         <main>
+          {/* Buddy, worried and still: drawn here in full, since this page can't load the app's styles */}
+          <svg aria-hidden width="88" height="88" viewBox="0 0 120 120" style={{ display: "block", marginLeft: -8, marginBottom: 12 }}>
+            <rect x="53" y="16" width="14" height="10" rx="3.5" fill="var(--brand)" />
+            <circle cx="60" cy="64" r="38" fill="var(--brand)" />
+            <circle cx="60" cy="66" r="29" fill="var(--bg)" />
+            <ellipse cx="51" cy="62" rx="3.6" ry="4.6" fill="var(--ink)" />
+            <ellipse cx="69" cy="62" rx="3.6" ry="4.6" fill="var(--ink)" />
+            <path d="M45 57 L54 52 M75 57 L66 52" fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" />
+            <path d="M52 77 Q56 73 60 77 Q64 81 68 77" fill="none" stroke="var(--ink)" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M84 44 Q88 50 84 53 Q80 50 84 44 Z" fill="#457484" />
+          </svg>
           <span className="brand">ShiftBuddy</span>
           <h1>Something went wrong</h1>
           <p>It’s on our side, and we’ve been told. Your shifts are safe — try again, or reload the page.</p>

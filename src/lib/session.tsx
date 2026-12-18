@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { User } from "@/interfaces/user.d";
-import { HttpError, refreshSession, useSessionExpired } from "./api";
+import { HttpError, isSessionRefused, refreshSession, useSessionExpired } from "./api";
 import { getCurrentUser, logoutUser } from "./auth";
 import { showAlert } from "./dialog";
 import { clearTokens } from "./storage";
@@ -45,9 +45,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .then((user) => setSession({ status: "signedIn", user }))
       .catch((error: HttpError) => {
         restoring = null;
-        // Signed out for sure: drop the "was signed in" hint too, or the proxy would keep sending this browser to the app
-        if (error.response) void clearTokens();
-        setSession({ status: error.response ? "anonymous" : "unreachable" });
+        // Signed out for sure: drop the "was signed in" hint too, or the proxy would keep sending this browser to the app.
+        // A server error is not a refusal: keep the session and offer Try Again
+        const refused = isSessionRefused(error);
+        if (refused) void clearTokens();
+        setSession({ status: refused ? "anonymous" : "unreachable" });
       });
   }, []);
 

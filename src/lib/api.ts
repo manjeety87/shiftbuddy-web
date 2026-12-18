@@ -22,12 +22,52 @@ interface RequestOptions {
   headers?: Record<string, string>;
   /** "blob" for a file (a PDF); errors still come back as JSON */
   responseType?: "json" | "blob";
+  /** Lets the caller stop the request (Scan's "Stop"); the timeout still applies */
+  signal?: AbortSignal;
 }
 
 export class HttpError extends Error {
   /** Missing when the request never got an answer (offline, server down, timed out) */
   response?: { status: number; data: { message?: string; details?: unknown } | null };
+  /** The caller stopped it on purpose: not a failure to show */
+  stopped?: boolean;
 }
+
+/**
+ * The server said no to the session (401, or 403 for an account set to be deleted): signed
+ * out for sure. Anything else (a 500, the proxy's 502–504, 429) is the server in trouble,
+ * and the person stays signed in: one hiccup must never log anyone out.
+ */
+export const isSessionRefused = (error: unknown) => {
+  const status = (error as HttpError | undefined)?.response?.status;
+  return status === 401 || status === 403;
+};
+
+// Saves on their way: leaving the page (reload, close the tab) asks first while any is,
+// since the browser would drop the request and nobody would learn whether it went through.
+// Signing in and refreshing the session are left out: they are quick and nothing is lost.
+let pendingWrites = 0;
+const QUIET_WRITES = ["/auth/refresh-token"];
+const askBeforeLeaving = (event: BeforeUnloadEvent) => {
+  if (pendingWrites > 0) event.preventDefault();
+};
+const trackWrite = (method: string, url: string) => {
+  if (method === "GET" || typeof window === "undefined" || QUIET_WRITES.includes(url)) return () => {};
+  if (pendingWrites++ === 0) window.addEventListener("beforeunload", askBeforeLeaving);
+  return () => {
+    if (--pendingWrites === 0) window.removeEventListener("beforeunload", askBeforeLeaving);
+  };
+};
+
+// The timeout and the caller's own stop, whichever comes first
+const timeoutOr = (ms: number, signal?: AbortSignal) => {
+  const timeout = AbortSignal.timeout(ms);
+  if (!signal) return timeout;
+  if (typeof AbortSignal.any === "function") return AbortSignal.any([timeout, signal]);
+  const both = new AbortController();
+  for (const source of [timeout, signal]) source.addEventListener("abort", () => both.abort(source.reason), { once: true });
+  return both.signal;
+};
 
 const sessionExpired = createChangeSignal();
 /** Runs when the server has ended the session (not on a dropped connection). */
@@ -46,7 +86,17 @@ const withParams = (url: string, params?: Record<string, unknown>) => {
   return `${BASE}${url}${text ? `?${text}` : ""}`;
 };
 
+// Counted from the start, so a save waiting for the server to wake up counts too
 const send = async (method: string, url: string, body: unknown, options: RequestOptions = {}) => {
+  const done = trackWrite(method, url);
+  try {
+    return await sendNow(method, url, body, options);
+  } finally {
+    done();
+  }
+};
+
+const sendNow = async (method: string, url: string, body: unknown, options: RequestOptions = {}) => {
   // The free server may be asleep: wait for it, then send once (lib/wake)
   await ensureAwake();
   const token = getAccessToken();
@@ -62,9 +112,15 @@ const send = async (method: string, url: string, body: unknown, options: Request
       },
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       credentials: "same-origin",
-      signal: AbortSignal.timeout(options.timeout ?? DEFAULT_TIMEOUT_MS),
+      signal: timeoutOr(options.timeout ?? DEFAULT_TIMEOUT_MS, options.signal),
     });
   } catch {
+    if (options.signal?.aborted) {
+      // Stopped on purpose: the server is fine, so no wake-up banner
+      const stopped = new HttpError("Stopped");
+      stopped.stopped = true;
+      throw stopped;
+    }
     markAsleep();
     serverTrouble.emit();
     throw new HttpError("Network request failed");
@@ -135,8 +191,8 @@ const request = async <T>(method: string, url: string, body?: unknown, options?:
     try {
       await refreshSession();
     } catch (refreshError) {
-      // Only a refusal from the server ends the session; a dropped connection doesn't
-      if ((refreshError as HttpError).response) {
+      // Only a refusal from the server ends the session; a dropped connection or a server error doesn't
+      if (isSessionRefused(refreshError)) {
         await clearTokens();
         sessionExpired.emit();
       }

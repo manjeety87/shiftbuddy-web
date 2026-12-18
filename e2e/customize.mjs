@@ -70,12 +70,13 @@ try {
   await page.goto(`${BASE}/settings#customize`);
   await page.locator("#customize").waitFor();
   await page.waitForTimeout(800);
-  const height = (await page.locator("#customize").boundingBox()).height;
+  // The card's own group (Buddy has its own above it)
+  const height = (await page.locator("section[aria-labelledby=customize-card-title]").boundingBox()).height;
   check(`Customize is one card (${Math.round(height)}px tall, was 4137)`, height < 900);
   check("it names the style in use", await page.locator("#customize").getByText("Route first").first().isVisible());
 
   // 2. The picker with a pointer: a list of every style beside one preview
-  await page.locator("#customize").getByRole("button", { name: "Change" }).click();
+  await page.locator("#customize").locator("section[aria-labelledby=customize-card-title]").getByRole("button", { name: "Change" }).click();
   await dialog().waitFor();
   await page.waitForTimeout(400);
   const radios = dialog().getByRole("radio").filter({ visible: true });
@@ -91,7 +92,7 @@ try {
   await dialog().waitFor({ state: "detached" });
   check("Cancel keeps the old style", (await saved()) === null);
 
-  await page.locator("#customize").getByRole("button", { name: "Change" }).click();
+  await page.locator("#customize").locator("section[aria-labelledby=customize-card-title]").getByRole("button", { name: "Change" }).click();
   await dialog().waitFor();
   await dialog().getByText("Poster number", { exact: true }).first().click();
   await dialog().getByRole("button", { name: "Save" }).click();
@@ -105,7 +106,7 @@ try {
   await signIn(phone);
   const mobile = await phone.newPage();
   await mobile.goto(`${BASE}/settings#customize`);
-  await mobile.locator("#customize").getByRole("button", { name: "Change" }).click();
+  await mobile.locator("#customize").locator("section[aria-labelledby=customize-card-title]").getByRole("button", { name: "Change" }).click();
   const sheet = mobile.locator("dialog[open]").last();
   await sheet.waitFor();
   await mobile.waitForTimeout(500);
@@ -127,7 +128,7 @@ try {
   await phone.close();
 
   // 3. Every style for real on Home
-  await page.locator("#customize").getByRole("button", { name: "Change" }).click();
+  await page.locator("#customize").locator("section[aria-labelledby=customize-card-title]").getByRole("button", { name: "Change" }).click();
   await dialog().waitFor();
   const ids = await dialog().locator("input[name=card-style-list]").evaluateAll((inputs) => inputs.map((input) => input.value));
   await dialog().getByRole("button", { name: "Cancel" }).click();

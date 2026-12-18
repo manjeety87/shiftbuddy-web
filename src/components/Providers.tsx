@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Toaster } from "sonner";
 import { SessionProvider } from "@/lib/session";
 import { SetupCheck } from "./SetupCheck";
+import { ThemeFavicon } from "./theme/ThemeFavicon";
 import { useResolvedMode } from "./theme/useTheme";
 import { DialogHost } from "./ui/DialogHost";
 import { WakeBanner } from "./WakeBanner";
@@ -26,6 +27,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <DialogHost />
       <WakeBanner />
       <ErrorReporter />
+      <ThemeFavicon />
       {/* On a phone the toast sits above the tab bar */}
       <Toaster position="bottom-center" style={TOAST_COLOURS} mobileOffset={{ bottom: 84 }} toastOptions={{ style: { borderRadius: 14, fontFamily: "inherit" } }} />
       {/* Only while developing: explains a broken setup (API down, wrong port, no database) */}

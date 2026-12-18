@@ -2,6 +2,7 @@
 
 import { BriefcaseBusiness, ScanLine, Sparkles, Timer, type LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { Buddy } from "@/components/Buddy";
 import { FeatureSwitches } from "@/components/FeatureSwitches";
 import { Sheet, type SheetHandle } from "@/components/ui/Sheet";
 import { EXTRA_FEATURES } from "@/lib/features";
@@ -44,9 +45,14 @@ export function WelcomeSheet({ replay = false, onClose }: { replay?: boolean; on
     <Sheet ref={sheet} title="Welcome to ShiftBuddy" onClose={close} action={{ label: !isLast ? "Next" : replay ? "Done" : "Add Your First Job", onClick: next }}>
       {/* Keyed by slide, so each one fades in; a quick step, never in the way of reading */}
       <div key={index} className="flex flex-col items-center px-2 pt-2 pb-4 text-center transition-[opacity,translate] duration-200 ease-out starting:translate-x-2 starting:opacity-0 motion-reduce:starting:translate-x-0">
-        <span aria-hidden className="mb-4 flex size-14 items-center justify-center rounded-full bg-primary/12 text-primary">
-          <slide.icon className="size-6.5" />
-        </span>
+        {/* Buddy says hello on the first slide; the others show what they talk about */}
+        {index === 0 ? (
+          <Buddy mood="wave" size={88} interactive className="mb-2" />
+        ) : (
+          <span aria-hidden className="mb-4 flex size-14 items-center justify-center rounded-full bg-primary/12 text-primary">
+            <slide.icon className="size-6.5" />
+          </span>
+        )}
         <h3 className="mb-1.5 text-lg font-semibold">{slide.title}</h3>
         <p className="max-w-sm text-sm text-pretty text-muted-foreground">{slide.text}</p>
       </div>

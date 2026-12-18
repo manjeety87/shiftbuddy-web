@@ -86,6 +86,7 @@ export function MissedShiftSheet({ shiftId, onClose }: { shiftId: string; onClos
 
   return (
     <Sheet
+      busy={busy !== null}
       ref={sheet}
       title="Missed Shift"
       onClose={onClose}

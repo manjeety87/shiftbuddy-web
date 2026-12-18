@@ -1,5 +1,6 @@
 "use client";
 
+import { Buddy } from "@/components/Buddy";
 import { ChevronRight, Copy, Share2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useFeatureToggle } from "@/components/FeatureSwitches";
@@ -249,7 +250,10 @@ export function SharingPage() {
           ) : !incoming.data ? (
             <SkeletonRows rows={1} />
           ) : incoming.data.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-border-strong px-4 py-5 text-sm text-muted-foreground">Nobody is sharing a schedule with you yet.</p>
+            <div className="flex items-center gap-3 rounded-xl border border-dashed border-border-strong px-4 py-3">
+              <Buddy mood="sleep" size={48} />
+              <p className="text-sm text-muted-foreground">Nobody is sharing a schedule with you yet.</p>
+            </div>
           ) : (
             <ul className="surface divide-y divide-border overflow-hidden">
               {incoming.data.map((share) => (

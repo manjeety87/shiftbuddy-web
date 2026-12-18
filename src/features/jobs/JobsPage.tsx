@@ -1,6 +1,6 @@
 "use client";
 
-import { BriefcaseBusiness, CalendarClock, CheckSquare, CircleDollarSign, MapPin, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, CheckSquare, CircleDollarSign, MapPin, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -160,7 +160,7 @@ export function JobsPage() {
         </div>
       ) : jobs.length === 0 ? (
         <EmptyState
-          icon={BriefcaseBusiness}
+          buddy="wave"
           title="Add your first job"
           action={
             <Button icon={<Plus aria-hidden className="size-4" />} onClick={addJob}>

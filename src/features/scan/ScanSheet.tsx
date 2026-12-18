@@ -1,11 +1,12 @@
 "use client";
 
 import { ImageUp } from "lucide-react";
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
+import { Buddy } from "@/components/Buddy";
 import { Button } from "@/components/ui/Button";
 import { FormError, TextField } from "@/components/ui/Field";
 import { Sheet, type SheetHandle } from "@/components/ui/Sheet";
-import { errorMessage } from "@/lib/api";
+import { errorMessage, HttpError } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { extractShiftsFromImage } from "@/lib/ocr";
 import { useUser } from "@/lib/session";
@@ -31,10 +32,16 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [busy, setBusy] = useState<"read" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A read that came back empty or failed gets Buddy's "sorry" instead of a bare red line
+  const [readMiss, setReadMiss] = useState<"none" | "failed" | null>(null);
+  // The read in progress, so closing can stop it instead of leaving it running unseen
+  const reading = useRef<AbortController | null>(null);
+  useEffect(() => () => reading.current?.abort(), []);
   const [dragging, setDragging] = useState(false);
 
   const choose = (file: File | undefined) => {
     if (!file) return;
+    setReadMiss(null);
     if (!file.type.startsWith("image/")) return setError("Choose a photo or screenshot (JPG or PNG).");
     if (file.size > MAX_IMAGE_BYTES) return setError("That image is over 8 MB. Try a screenshot or a smaller photo.");
     setError(null);
@@ -51,13 +58,22 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
     if (!image) return;
     setBusy("read");
     setError(null);
+    setReadMiss(null);
+    const controller = new AbortController();
+    reading.current = controller;
     try {
-      const found = await extractShiftsFromImage(image, name.trim());
-      if (found.length === 0) setError(`No shifts for “${name.trim()}” in that image. Check the name matches the schedule, or try a clearer photo.`);
+      const found = await extractShiftsFromImage(image, name.trim(), controller.signal);
+      if (found.length === 0) {
+        setError(`No shifts for “${name.trim()}” in that image. Check the name matches the schedule, or try a clearer photo.`);
+        setReadMiss("none");
+      }
       else setDrafts(found.map((shift, key) => ({ key, jobId: shift.suggestedJobId ?? (jobs?.length === 1 ? jobs[0].id : null), times: toShiftTimes(shift.startTime, shift.endTime), notes: shift.notes, needsReview: shift.needsReview })));
     } catch (failure) {
+      if (failure instanceof HttpError && failure.stopped) return; // closed on purpose
       setError(errorMessage(failure, "Couldn’t read that image. Please try again."));
+      setReadMiss("failed");
     } finally {
+      if (reading.current === controller) reading.current = null;
       setBusy(null);
     }
   };
@@ -92,16 +108,44 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
       title={drafts ? "Check the Shifts" : "Scan a Schedule"}
       onClose={onClose}
       isDirty={!!drafts}
+      busy={busy === "save"}
+      stoppable={
+        busy === "read"
+          ? {
+              title: "Stop reading this schedule?",
+              message: "It’s still being read. If you close now, nothing is saved and you’ll need to scan the photo again.",
+              stopLabel: "Stop and Close",
+              onStop: () => reading.current?.abort(),
+            }
+          : undefined
+      }
       wide={!!drafts}
       action={
         drafts
           ? { label: drafts.length === 0 ? "No shifts left" : missingJob ? "Choose a job for every shift" : `Add ${drafts.length} Shift${drafts.length === 1 ? "" : "s"}`, onClick: save, busy: busy === "save", disabled: drafts.length === 0 || missingJob }
-          : { label: busy === "read" ? "Reading the schedule…" : "Read Shifts", onClick: read, busy: busy === "read", disabled: !image || name.trim().length < 2 }
+          : { label: busy === "read" ? "Reading the schedule…" : readMiss === "failed" ? "Try Again" : "Read Shifts", onClick: read, busy: busy === "read", disabled: !image || name.trim().length < 2 }
       }
     >
-      <FormError>{error}</FormError>
+      {readMiss && error && !drafts ? (
+        <div role="alert" className="mb-4 flex items-center gap-3 rounded-xl bg-destructive/10 py-3 pr-4 pl-2">
+          <Buddy mood="worried" size={56} />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">{readMiss === "none" ? "Couldn’t find your shifts" : "Sorry, that didn’t work"}</p>
+            <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{error}</p>
+          </div>
+        </div>
+      ) : (
+        <FormError>{error}</FormError>
+      )}
 
-      {!drafts ? (
+      {busy === "read" ? (
+        // Buddy thinks while the photo is read: up to a minute with nothing else to look at
+        <div role="status" className="flex flex-col items-center px-2 pt-2 pb-4 text-center">
+          <Buddy mood="think" size={112} />
+          <p className="mt-2 text-base font-semibold">Reading your schedule…</p>
+          <p className="mt-1 max-w-sm text-sm text-pretty text-muted-foreground">Finding the dates and times in your photo. This can take up to a minute, and you’ll check each shift before anything is saved.</p>
+        </div>
+      ) : !drafts ? (
         <>
           <button
             type="button"
@@ -124,10 +168,6 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
 
           <TextField label="Your name on the schedule" value={name} onChange={(event) => setName(event.target.value)} hint="Only this person’s shifts are read from the image." />
 
-          {busy === "read" && (
-            // The button already shows the spinner; this line only says how long to expect
-            <p className="mt-3 text-xs text-muted-foreground">This can take up to a minute.</p>
-          )}
         </>
       ) : (
         <>

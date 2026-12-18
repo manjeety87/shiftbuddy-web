@@ -31,7 +31,7 @@ import { useFetch } from "@/lib/useFetch";
 import { useMyJobs } from "@/lib/useMyJobs";
 import { useNow } from "@/lib/useNow";
 
-import { GettingStarted } from "./GettingStarted";
+import { GettingStarted, GettingStartedDone } from "./GettingStarted";
 import { NextShiftCard } from "./nextShift/NextShiftCard";
 import { MonthBoard, PeopleFilter, WeekBoard, type BoardEntry, type BoardPerson } from "./ScheduleBoard";
 import { ComingUpCard, TodayCard, type ComingUp, type PersonToday } from "./TodayCard";
@@ -253,7 +253,19 @@ export function HomePage() {
     hasClockedIn: features.timesheet ? !!current.data || !!recent.data?.some((shift) => shift.timeEntries?.length) : undefined,
   };
   // Waits for everything it reads, so the card never appears and then vanishes
-  const showGuide = guidePreference === "shown" && !Object.values(progress).every((done) => done !== false) && jobs.data !== null && upcoming.data !== null && recent.data !== null;
+  const guideLoaded = jobs.data !== null && upcoming.data !== null && recent.data !== null;
+  const guideDone = Object.values(progress).every((done) => done !== false);
+  const showGuide = guidePreference === "shown" && !guideDone && guideLoaded;
+
+  // "You're all set", once: only for a browser that saw the checklist unfinished, so
+  // people who finished before it existed never get it. Kept for the rest of the visit.
+  const guideProgress = usePreference("guideProgress");
+  const [celebrating, setCelebrating] = useState(false);
+  if (!celebrating && guideLoaded && guideDone && guidePreference === "shown" && guideProgress === "started") setCelebrating(true);
+  useEffect(() => {
+    if (showGuide && guideProgress === "none") setPreference("guideProgress", "started");
+    if (celebrating && guideProgress === "started") setPreference("guideProgress", "celebrated");
+  }, [showGuide, celebrating, guideProgress]);
 
   const dayStart = selected.getTime();
   const dayEnd = addDays(selected, 1).getTime();
@@ -381,6 +393,7 @@ export function HomePage() {
       {current.data && <ClockedInCard entry={current.data} now={now} />}
 
       {showGuide && <GettingStarted progress={progress} />}
+      {celebrating && <GettingStartedDone />}
 
       {/* The two things about right now, side by side: your next shift, and who is working today */}
       <div className={`mb-7 grid grid-cols-1 items-stretch gap-6 ${todayPeople.length ? "lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_23rem]" : ""}`}>
@@ -401,7 +414,7 @@ export function HomePage() {
           ) : showGuide ? null : (
             <div className="mb-7">
               <EmptyState
-                icon={CalendarPlus}
+                buddy="sleep"
                 title="No shifts coming up"
                 action={
                   <>

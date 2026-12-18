@@ -56,7 +56,7 @@ export function VerifyEmailSheet({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Sheet ref={sheet} title="Verify Your Email" onClose={onClose} cancelOnly>
+    <Sheet ref={sheet} title="Verify Your Email" onClose={onClose} busy={busy} cancelOnly>
       <p className="mb-5 text-sm text-pretty text-muted-foreground">
         We emailed a 6-digit code to <span className="font-medium text-foreground">{user.email}</span>. It works for 10 minutes. Verifying lets people share their schedule with you.
       </p>

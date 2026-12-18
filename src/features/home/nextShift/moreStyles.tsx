@@ -1,5 +1,6 @@
 "use client";
 
+import { BuddyMark } from "@/components/BuddyMark";
 import { useRef, useState } from "react";
 import { formatTime } from "@/lib/dateUtils";
 import { headline, missedLabel, primaryAction, type NextShiftView } from "./model";
@@ -115,9 +116,7 @@ export function ChatBubble({ view }: CardProps) {
   return (
     <section aria-label="Next shift" className={`${CARD} flex flex-col gap-3 p-4`}>
       <div className="flex items-end gap-2.5">
-        <span aria-hidden className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-          S
-        </span>
+        <BuddyMark size={34} />
         <p className="rounded-[1.125rem] rounded-bl-[0.25rem] bg-muted px-3.5 py-3 text-[0.9375rem] leading-relaxed font-medium text-pretty">
           {hello} {message}
           {view.phase === "before" && view.trip && (

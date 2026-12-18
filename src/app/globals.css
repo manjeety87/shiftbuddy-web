@@ -1120,3 +1120,226 @@ body {
     transition: none;
   }
 }
+
+/* Buddy (components/Buddy.tsx). Origins are in the SVG's own 120×120 units. */
+.sb-float {
+  animation: sb-float 3.2s ease-in-out infinite;
+  transform-origin: 60px 100px;
+}
+.sb-jump {
+  animation: sb-jump 1.1s cubic-bezier(0.3, 0.7, 0.4, 1) infinite;
+  transform-origin: 60px 102px;
+}
+.sb-breathe {
+  animation: sb-breathe 3.6s ease-in-out infinite;
+  transform-origin: 60px 102px;
+}
+.sb-blink {
+  animation: sb-blink 4.5s infinite;
+  transform-origin: 60px 62px;
+}
+.sb-wave {
+  animation: sb-wave 1.2s ease-in-out infinite;
+  transform-origin: 94px 70px;
+}
+.sb-boing {
+  animation: sb-boing 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transform-origin: 60px 102px;
+}
+.sb-pop {
+  animation: sb-pop 1.1s ease-out infinite;
+}
+.sb-hop {
+  animation: sb-hop 1.4s ease-in-out infinite;
+  transform-origin: 60px 102px;
+}
+.sb-sweep {
+  animation: sb-sweep 1.1s linear infinite;
+  transform-origin: 60px 64px;
+}
+.sb-rock {
+  animation: sb-rock 1.6s ease-in-out infinite;
+  transform-origin: 60px 104px;
+}
+.sb-bounce {
+  animation: sb-bounce 0.9s cubic-bezier(0.3, 0.7, 0.4, 1) infinite;
+  transform-origin: 60px 104px;
+}
+.sb-shadow {
+  animation: sb-shadow 0.9s cubic-bezier(0.3, 0.7, 0.4, 1) infinite;
+  transform-origin: 60px 114px;
+}
+/* Looking left and right for your shifts: ends where it starts, so it never jumps */
+.sb-glance {
+  animation: sb-glance 2.8s ease-in-out infinite;
+}
+.sb-z {
+  animation: sb-z 2.8s ease-in-out infinite;
+}
+.sb-dot {
+  animation: sb-dot 1.2s ease-in-out infinite;
+}
+.sb-drop {
+  animation: sb-drop 1.6s ease-in infinite;
+}
+@keyframes sb-float {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes sb-jump {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.04, 0.96);
+  }
+  35% {
+    transform: translateY(-11px) scale(0.97, 1.03);
+  }
+  60% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes sb-hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes sb-rock {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes sb-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.05, 0.95);
+  }
+  45% {
+    transform: translateY(-14px) scale(0.97, 1.03);
+  }
+}
+@keyframes sb-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.14;
+  }
+  45% {
+    transform: scaleX(0.6);
+    opacity: 0.07;
+  }
+}
+@keyframes sb-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sb-glance {
+  0%,
+  20%,
+  100% {
+    transform: translateX(0);
+  }
+  35%,
+  50% {
+    transform: translateX(-2.5px);
+  }
+  65%,
+  80% {
+    transform: translateX(2.5px);
+  }
+}
+@keyframes sb-breathe {
+  50% {
+    transform: scale(1.025, 0.985);
+  }
+}
+@keyframes sb-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes sb-wave {
+  50% {
+    transform: rotate(-28deg);
+  }
+}
+@keyframes sb-boing {
+  40% {
+    transform: scale(1.12, 0.88);
+  }
+  70% {
+    transform: scale(0.94, 1.06);
+  }
+}
+@keyframes sb-pop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+}
+@keyframes sb-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -14px);
+  }
+}
+@keyframes sb-dot {
+  50% {
+    opacity: 1;
+  }
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+}
+@keyframes sb-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+/* Still: Buddy holds its finished pose, the confetti already out */
+@media (prefers-reduced-motion: reduce) {
+  [data-buddy] * {
+    animation: none !important;
+  }
+  [data-buddy] .sb-pop {
+    transform: translate(var(--dx), var(--dy));
+  }
+}

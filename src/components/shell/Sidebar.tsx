@@ -1,5 +1,6 @@
 "use client";
 
+import { BuddyMark } from "@/components/BuddyMark";
 import { ChevronsUpDown, LogOut, Mic, Plus, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -154,9 +155,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-[68px] shrink-0 flex-col border-r border-border bg-sidebar px-3 pt-4 pb-3 md:flex lg:w-60">
       <Link href="/home" className="mb-4 flex h-8 items-center justify-center gap-2.5 rounded-lg lg:justify-start lg:px-2">
-        <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]">
-          S
-        </span>
+        <BuddyMark size={28} />
         <span className="sr-only text-base font-semibold lg:not-sr-only">ShiftBuddy</span>
       </Link>
 

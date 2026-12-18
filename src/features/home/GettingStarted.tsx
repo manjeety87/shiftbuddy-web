@@ -1,5 +1,6 @@
 "use client";
 
+import { Buddy } from "@/components/Buddy";
 import { Check, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { setPreference } from "@/lib/preferences";
@@ -114,6 +115,24 @@ export function GettingStarted({ progress }: { progress: GettingStartedProgress 
           );
         })}
       </ol>
+    </section>
+  );
+}
+
+/**
+ * The moment the last step turns done: Buddy celebrates, once. Home shows it on the
+ * visit that finishes the checklist (or the next one) and never again on this browser.
+ */
+export function GettingStartedDone() {
+  return (
+    <section aria-labelledby="all-set-title" className="surface mb-7 flex items-center gap-4 px-4 py-4">
+      <Buddy mood="celebrate" size={72} interactive />
+      <div className="min-w-0">
+        <h2 id="all-set-title" className="text-base font-semibold">
+          You’re all set
+        </h2>
+        <p className="mt-0.5 text-sm text-pretty text-muted-foreground">Getting started is done. From now on Home shows what’s next.</p>
+      </div>
     </section>
   );
 }

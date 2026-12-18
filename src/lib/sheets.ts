@@ -23,6 +23,7 @@ export type SheetRequest =
   | { kind: "themes" }
   | { kind: "customTheme" }
   | { kind: "cardStyle" }
+  | { kind: "buddy" }
   | { kind: "welcome"; replay?: boolean }
   | { kind: "arrival" }
   | { kind: "statement"; jobId?: string }

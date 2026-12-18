@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, CheckSquare, ChevronRight, Copy, DollarSign, Plus, ScanLine, Trash2 } from "lucide-react";
+import { CheckSquare, ChevronRight, Copy, DollarSign, Plus, ScanLine, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { countedMinutes, formatShiftTimes, isHappeningNow, MissedBadge, NowBadge, shiftMinutes } from "@/components/ShiftRow";
 import { Button } from "@/components/ui/Button";
@@ -227,7 +227,7 @@ export function ShiftsPage() {
       ) : groups.length === 0 ? (
         view === "upcoming" ? (
           <EmptyState
-            icon={CalendarClock}
+            buddy="sleep"
             title="No shifts coming up"
             action={
               <>
@@ -243,11 +243,11 @@ export function ShiftsPage() {
             Add a shift yourself, or scan a photo of your schedule.
           </EmptyState>
         ) : view === "missed" ? (
-          <EmptyState icon={CalendarClock} title="No missed shifts this year">
+          <EmptyState buddy="happy" title="No missed shifts this year">
             Sick, or called off? Choose “Can’t make it?” on Home, or open the shift.
           </EmptyState>
         ) : (
-          <EmptyState icon={CalendarClock} title="No past shifts">
+          <EmptyState buddy="idle" title="No past shifts">
             Shifts from the last {PAST_DAYS} days show here once they’re over.
           </EmptyState>
         )
