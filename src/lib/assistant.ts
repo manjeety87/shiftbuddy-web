@@ -2,6 +2,7 @@ import type { MissedReason } from '../interfaces/shift.d';
 import { api } from './api';
 import { deviceTimeZone } from './dateUtils';
 import { emitJobsChanged } from './jobs';
+import { saveKeyFor } from './saveKey';
 import { emitSharesChanged, type ShareDuration } from './shares';
 import { emitShiftsChanged } from './shiftEvents';
 import { emitTimesheetChanged } from './timesheet';
@@ -190,9 +191,9 @@ export const deleteAssistantNote = async (noteId: string) => {
     await api.delete(`/assistant/memory/notes/${noteId}`);
 };
 
-/** The card's Save button — or Undo, with the `undo` a change or removal came back with */
+/** The card's Save button — or Undo, with the `undo` a change or removal came back with. One card, one save, however often it is pressed. */
 export const confirmProposal = async (proposal: Proposal | NonNullable<Saved['undo']>): Promise<Saved> => {
-    const { data } = await api.post<{ data: Saved }>('/assistant/confirm', { proposal });
+    const { data } = await api.post<{ data: Saved }>('/assistant/confirm', { proposal }, { saveKey: saveKeyFor(proposal) });
     announce(data.data);
     return data.data;
 };

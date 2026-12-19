@@ -150,7 +150,7 @@ try {
   if (wanted("home") || wanted("panels")) {
     await open("home");
     await page.keyboard.press("Control+j");
-    await page.getByRole("region", { name: "Assistant" }).waitFor();
+    await page.getByRole("region", { name: "Ask Buddy" }).waitFor();
     for (const size of SIZES) await look("assistant", size);
   }
 } finally {

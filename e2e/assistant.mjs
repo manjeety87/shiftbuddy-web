@@ -113,7 +113,7 @@ const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream",
 const problems = [];
 const watch = (page) => {
   page.setDefaultTimeout(20000);
-  page.on("console", (message) => message.type() === "error" && !/status of (401|409|422|429|503)/.test(message.text()) && problems.push(`console: ${message.text()}`));
+  page.on("console", (message) => message.type() === "error" && !/status of (401|409|422|429|503)|net::ERR_FAILED/.test(message.text()) && problems.push(`console: ${message.text()}`));
   page.on("pageerror", (error) => /accounts\.google\.com\/gsi\/|\/_\/gsi\/_\/js\//.test(error.stack ?? "") || problems.push(`page error: ${error.message} @ ${page.url()} :: ${(error.stack ?? "").split("\n").slice(0, 5).join(" <- ")}`));
   // The scripted 503 ("fail please") is the test's own
   page.on("response", (response) => response.status() >= 500 && (LIVE || !response.url().endsWith("/assistant/messages")) && problems.push(`server error: ${response.status()} ${response.request().method()} ${new URL(response.url()).pathname}`));
@@ -127,12 +127,12 @@ await scriptHearing(context);
 const page = await context.newPage();
 watch(page);
 
-const panel = () => page.getByRole("region", { name: "Assistant" });
+const panel = () => page.getByRole("region", { name: "Ask Buddy" });
 const shot = async (name, target = page) => SHOTS && target.screenshot({ path: `${SHOTS}/${name}.png` });
 /** Says something once the assistant is listening, and waits for the answer to arrive */
 const say = async (text, target = page) => {
   // One request per tap: the mic is tapped for each thing said (the last Talk: over a shift's panel it's the pill's)
-  if (!(await target.evaluate(() => window.__listening))) await target.getByRole("region", { name: "Assistant" }).getByRole("button", { name: "Talk" }).last().click();
+  if (!(await target.evaluate(() => window.__listening))) await target.getByRole("region", { name: "Ask Buddy" }).getByRole("button", { name: "Talk" }).last().click();
   await target.waitForFunction(() => window.__listening === true, null, { timeout: REPLY_MS });
   const before = await target.evaluate(() => window.__spoken.length);
   heard.push(text);
@@ -195,7 +195,7 @@ try {
     await target.route("**/api/assistant/messages", async (route) => {
       const { message } = route.request().postDataJSON();
       const said = message.toLowerCase();
-      if (said.includes("fail please")) return route.fulfill({ status: 503, json: { success: false, message: "The assistant is busy right now — try again in a moment" } });
+      if (said.includes("fail please")) return route.fulfill({ status: 503, json: { success: false, message: "Buddy is busy right now — try again in a moment" } });
       const match = script.find(([words]) => said.includes(words));
       if (!match) return route.continue();
       await new Promise((resolve) => setTimeout(resolve, 300)); // a model takes a moment
@@ -216,6 +216,8 @@ try {
     if (await page.evaluate(() => window.__listening)) throw new Error("listening as it opened");
     await page.waitForFunction(() => document.activeElement?.id === "assistant-input");
     await panel().getByRole("button", { name: "Kal 9 se 5 ki shift hai" }).waitFor();
+    await panel().locator('[data-buddy="wave"]').waitFor();
+    await panel().getByText("Hi, I’m Buddy.").waitFor();
     await page.waitForTimeout(400);
     await shot("ai1-open");
   });
@@ -276,14 +278,14 @@ try {
     await say(`please show my shift on ${weekday}`);
     const sheet = page.locator("dialog[open]").last();
     await sheet.getByRole("heading", { name: /Shift|Boathouse/ }).first().waitFor();
-    const pill = sheet.getByRole("region", { name: "Assistant" });
+    const pill = sheet.getByRole("region", { name: "Ask Buddy" });
     await pill.waitFor();
     await pill.getByRole("button", { name: "Talk" }).waitFor();
     await page.waitForTimeout(400);
     await shot("ai4-shift-open");
     // Above the panel's dimmed backdrop, so it can be used
-    await pill.getByRole("button", { name: "Open the assistant" }).click();
-    await sheet.getByRole("region", { name: "Assistant" }).getByText("Undone").waitFor(); // the whole conversation, still there
+    await pill.getByRole("button", { name: "Open Buddy" }).click();
+    await sheet.getByRole("region", { name: "Ask Buddy" }).getByText("Undone").waitFor(); // the whole conversation, still there
     await shot("ai5-expanded-over-shift");
   });
 
@@ -363,6 +365,38 @@ try {
     await undoLatest();
   });
 
+  await step("Buddy's face follows the conversation: thinking, then celebrating what was added, then calm", async () => {
+    const face = (mood) => panel().locator(`header [data-buddy="${mood}"]`);
+    await panel().getByLabel("Message").fill("add a Boathouse shift on the weekend");
+    await panel().getByLabel("Message").press("Enter");
+    await face("think").waitFor();
+    await panel().getByRole("button", { name: "Add shift" }).click({ timeout: REPLY_MS });
+    await face("celebrate").waitFor();
+    await shot("ai-buddy-celebrates");
+    await face("idle").waitFor();
+    await undoLatest();
+  });
+
+  await step("a Save whose answer is lost, pressed again: one shift, not two", async () => {
+    const before = (await api("get", "/shifts")).length;
+    await panel().getByLabel("Message").fill("add a Boathouse shift on the weekend");
+    await panel().getByLabel("Message").press("Enter");
+    const add = panel().getByRole("button", { name: "Add shift" });
+    await add.waitFor({ timeout: REPLY_MS });
+    await page.route("**/api/assistant/confirm", async (route) => {
+      await route.fetch();
+      await route.abort();
+    }, { times: 1 });
+    await add.click();
+    await panel().getByText(/Couldn’t reach ShiftBuddy/).waitFor();
+    await panel().locator('header [data-buddy="worried"]').waitFor();
+    await add.click();
+    await add.waitFor({ state: "detached", timeout: REPLY_MS });
+    const after = (await api("get", "/shifts")).length;
+    if (after !== before + 1) throw new Error(`${after - before} shifts added`);
+    await undoLatest();
+  });
+
   await step("no global voice switch and no language switch", async () => {
     if (await panel().getByRole("button", { name: /Read replies aloud|Stop reading replies aloud/ }).count()) throw new Error("the global voice switch is still there");
     if (await panel().getByRole("radio", { name: "हिन्दी" }).count()) throw new Error("a language switch is back");
@@ -428,7 +462,7 @@ try {
   await step("a conversation carried over from another visit can still be read aloud", async () => {
     await page.reload();
     // The sidebar's button, which waits for the page to be ready (a key press right after a reload can land before it is)
-    await page.getByRole("button", { name: "Assistant" }).first().click();
+    await page.getByRole("button", { name: "Ask Buddy" }).first().click();
     await panel().getByText("Undone").first().waitFor();
     const before = await spokenCount();
     await readAloud().last().click();
@@ -506,7 +540,7 @@ try {
     await page.waitForFunction(() => window.__listening === true);
     heard.push("fail please");
     await page.evaluate(() => window.__speak());
-    await panel().getByText("The assistant is busy right now — try again in a moment").waitFor();
+    await panel().getByText("Buddy is busy right now — try again in a moment").waitFor();
     await panel().getByRole("button", { name: "Try again" }).waitFor();
     await panel().getByText("Tap the mic and talk, or type.").waitFor();
     if (await page.evaluate(() => window.__listening)) throw new Error("still listening after the failure");
@@ -548,8 +582,8 @@ try {
     const small = await phone.newPage();
     watch(small);
     await small.goto(`${BASE}/home`);
-    await small.getByRole("button", { name: "Assistant" }).click();
-    const region = small.getByRole("region", { name: "Assistant" });
+    await small.getByRole("button", { name: "Ask Buddy" }).click();
+    const region = small.getByRole("region", { name: "Ask Buddy" });
     await region.getByText("Tap the mic and talk, or type.").waitFor();
     await small.waitForTimeout(1000);
     if (await small.evaluate(() => window.__listening)) throw new Error("listening as it opened");
@@ -574,8 +608,8 @@ try {
     const other = await plain.newPage();
     watch(other);
     await other.goto(`${BASE}/home`);
-    await other.getByRole("button", { name: "Assistant" }).click();
-    const region = other.getByRole("region", { name: "Assistant" });
+    await other.getByRole("button", { name: "Ask Buddy" }).click();
+    const region = other.getByRole("region", { name: "Ask Buddy" });
     await region.getByText(/This browser can’t use the microphone/).waitFor();
     if (await region.getByRole("button", { name: "Talk" }).count()) throw new Error("a mic button that can't work");
     await shot("ai7-no-voice", other);

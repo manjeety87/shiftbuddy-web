@@ -21,6 +21,9 @@ export const updateProfile = async (data: {
     arrivalBufferMinutes?: number;
     /** The device's IANA zone (sent when it differs from the account's) */
     timeZone?: string;
+    /** Buddy's look and loading style (Settings › Customize) */
+    buddyLook?: string;
+    buddyLoading?: string;
     /** Only the switches that change */
     features?: Partial<Features>;
 }): Promise<User> => {

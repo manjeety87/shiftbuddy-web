@@ -5,9 +5,13 @@ import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { Buddy, type BuddyMood } from "@/components/Buddy";
 import { BUDDY_LOADINGS, BUDDY_LOOKS, DEFAULT_BUDDY_LOADING, DEFAULT_BUDDY_LOOK, findBuddyLook, isBuddyLoading, type BuddyLoadingId } from "@/components/buddy/styles";
+import { FormError } from "@/components/ui/Field";
 import { Sheet, type SheetHandle } from "@/components/ui/Sheet";
+import { errorMessage } from "@/lib/api";
+import { updateProfile } from "@/lib/auth";
 import { notify } from "@/lib/notify";
-import { setPreference, usePreference } from "@/lib/preferences";
+import { usePreference, setPreference } from "@/lib/preferences";
+import { useSession } from "@/lib/session";
 
 const SWIPE_PX = 48;
 
@@ -34,6 +38,9 @@ export function BuddySheet({ onClose }: { onClose: () => void }) {
   const savedLoading = isBuddyLoading(savedLoadingRaw) ? savedLoadingRaw : DEFAULT_BUDDY_LOADING;
   const [look, setLook] = useState(savedLook);
   const [loading, setLoading] = useState<BuddyLoadingId>(savedLoading);
+  const { setUser } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const sheet = useRef<SheetHandle>(null);
   const index = BUDDY_LOOKS.findIndex((item) => item.id === look);
   const current = BUDDY_LOOKS[index];
@@ -60,7 +67,17 @@ export function BuddySheet({ onClose }: { onClose: () => void }) {
     },
   };
 
-  const save = () => {
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      // On the account, so every device matches; then here at once
+      setUser(await updateProfile({ buddyLook: look, buddyLoading: loading }));
+    } catch (failure) {
+      setError(errorMessage(failure, "Couldn’t save your Buddy."));
+      setBusy(false);
+      return;
+    }
     setPreference("buddyLook", look);
     setPreference("buddyLoading", loading);
     notify.success("Buddy saved", { description: `${current.name}, loading with ${BUDDY_LOADINGS.find((item) => item.id === loading)?.name}.` });
@@ -71,7 +88,8 @@ export function BuddySheet({ onClose }: { onClose: () => void }) {
   const changed = look !== savedLook || loading !== savedLoading;
 
   return (
-    <Sheet ref={sheet} title="Your Buddy" onClose={onClose} wide isDirty={changed} action={{ onClick: save, disabled: !changed }}>
+    <Sheet ref={sheet} title="Your Buddy" onClose={onClose} wide isDirty={changed} action={{ onClick: save, busy, disabled: !changed }}>
+      <FormError>{error}</FormError>
       <div className="md:grid md:grid-cols-[14rem_minmax(0,1fr)] md:gap-6">
         <div ref={list} role="radiogroup" aria-label="Buddy looks" className="-my-1 max-md:hidden">
           {BUDDY_LOOKS.map(({ id, name, description }) => {

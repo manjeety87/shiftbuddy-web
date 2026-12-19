@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Assistant } from "@/features/assistant/Assistant";
 import { openAssistant, toggleAssistant, useAssistantOpen } from "@/features/assistant/assistantOpen";
 import { updateProfile } from "@/lib/auth";
+import { syncBuddy } from "@/lib/buddyAccount";
 import { deviceTimeZone } from "@/lib/dateUtils";
 import { useSession } from "@/lib/session";
 import { closeAllSheets, openNewShift } from "@/lib/sheets";
@@ -38,6 +39,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           // Not now; the next visit tries again
         });
   }, [isSignedIn, accountZone, setUser]);
+
+  // Buddy looks the way the account says, on every device: as they sign in and whenever the account's choice changes
+  const buddyFor = useRef("");
+  const user = session.status === "signedIn" ? session.user : null;
+  useEffect(() => {
+    if (!user) return;
+    const seen = [user.id, user.buddyLook, user.buddyLoading].join();
+    if (buddyFor.current === seen) return;
+    buddyFor.current = seen;
+    syncBuddy(user)
+      .then((updated) => updated && setUser(updated))
+      .catch(() => {
+        // Not moved up now: this browser keeps its pick, and saving it in Settings sends it again
+      });
+  }, [user, setUser]);
 
   useEffect(() => {
     if (session.status !== "anonymous") return;
@@ -104,11 +120,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!assistant.open && (
         <button
           type="button"
-          aria-label="Assistant"
+          aria-label="Ask Buddy"
           onClick={() => openAssistant()}
-          className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-pop transition-[scale] duration-150 ease-out active:scale-90 md:hidden"
+          className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex size-12 items-center justify-center rounded-full bg-card shadow-pop transition-[scale] duration-150 ease-out active:scale-90 md:hidden"
         >
-          <Mic aria-hidden className="size-5" />
+          {/* Still: it sits over every page. The small mic says you can talk to it */}
+          <Buddy mood="happy" size={38} className="[&_*]:animate-none!" />
+          <span aria-hidden className="absolute -right-0.5 -bottom-0.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background">
+            <Mic className="size-3" />
+          </span>
         </button>
       )}
       <SheetHost />

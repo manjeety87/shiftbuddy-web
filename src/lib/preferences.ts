@@ -21,6 +21,8 @@ const DEFAULTS = {
   buddyLook: "stopwatch" as string,
   /** How Buddy shows loading; an id from components/buddy/styles */
   buddyLoading: "sweep" as string,
+  /** Whose Buddy that is (a user id): the look is account data, this browser keeps a copy (lib/buddyAccount) */
+  buddyOwner: "" as string,
 };
 
 type Preferences = typeof DEFAULTS;
@@ -40,6 +42,7 @@ const read = <K extends Key>(key: K): Preferences[K] => {
     // Checked against the styles where it's used (an unknown one falls back there)
     if (key === "nextShiftCard" && saved && /^[a-zA-Z]{1,40}$/.test(saved)) return saved as Preferences[K];
     if ((key === "buddyLook" || key === "buddyLoading") && saved && /^[a-z]{1,20}$/.test(saved)) return saved as Preferences[K];
+    if (key === "buddyOwner" && saved && /^[\w-]{1,64}$/.test(saved)) return saved as Preferences[K];
   } catch {
     // Storage blocked (private window): the defaults apply
   }
@@ -55,9 +58,14 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-export const setPreference = <K extends Key>(key: K, value: Preferences[K]) => {
+/** The choice outside a component; `asDefault` gives what applies when nothing is saved. */
+export const getPreference = <K extends Key>(key: K, asDefault = false): Preferences[K] => (asDefault ? DEFAULTS[key] : read(key));
+
+/** `null` goes back to the default. */
+export const setPreference = <K extends Key>(key: K, value: Preferences[K] | null) => {
   try {
-    localStorage.setItem(storageKey(key), value);
+    if (value === null) localStorage.removeItem(storageKey(key));
+    else localStorage.setItem(storageKey(key), value);
   } catch {
     // Not saved, and so not applied either: the control shows what is really in effect
   }

@@ -2,6 +2,7 @@ import { PaySummary } from '@/interfaces/summary';
 import type { CreateShiftInput, Shift, UpdateShiftInput } from '../interfaces/shift.d';
 import { api } from './api';
 import { deviceTimeZone } from './dateUtils';
+import { announcing } from './saveKey';
 import { emitShiftsChanged } from './shiftEvents';
 
 export const getMyShifts = async (params?: { from?: string; to?: string }): Promise<Shift[]> => {
@@ -9,9 +10,9 @@ export const getMyShifts = async (params?: { from?: string; to?: string }): Prom
     return data.data;
 };
 
-export const createShift = async (input: CreateShiftInput): Promise<Shift> => {
-    const { data } = await api.post<{ data: Shift }>('/shifts', input);
-    emitShiftsChanged();
+/** `saveKey` on the creating calls: the same one for every try of one save (lib/saveKey) */
+export const createShift = async (input: CreateShiftInput, saveKey?: string): Promise<Shift> => {
+    const { data } = await announcing(() => api.post<{ data: Shift }>('/shifts', input, { saveKey }), emitShiftsChanged);
     return data.data;
 };
 
@@ -21,9 +22,8 @@ export interface BulkCreateResult {
 }
 
 /** Creates many shifts at once; ones that would overlap an existing shift are skipped. */
-export const createShiftsBulk = async (shifts: CreateShiftInput[]): Promise<BulkCreateResult> => {
-    const { data } = await api.post<{ data: BulkCreateResult }>('/shifts/bulk', { shifts });
-    emitShiftsChanged();
+export const createShiftsBulk = async (shifts: CreateShiftInput[], saveKey?: string): Promise<BulkCreateResult> => {
+    const { data } = await announcing(() => api.post<{ data: BulkCreateResult }>('/shifts/bulk', { shifts }, { saveKey }), emitShiftsChanged);
     return data.data;
 };
 
@@ -36,9 +36,8 @@ export type CopyShiftsInput = { shiftIds: string[] } & (
  * Copies shifts on the server, in this device's time zone: same times of day (even
  * across DST), multi-day spacing kept, clashes with existing shifts skipped.
  */
-export const copyShifts = async (input: CopyShiftsInput): Promise<BulkCreateResult> => {
-    const { data } = await api.post<{ data: BulkCreateResult }>('/shifts/copy', { ...input, timeZone: deviceTimeZone() });
-    emitShiftsChanged();
+export const copyShifts = async (input: CopyShiftsInput, saveKey?: string): Promise<BulkCreateResult> => {
+    const { data } = await announcing(() => api.post<{ data: BulkCreateResult }>('/shifts/copy', { ...input, timeZone: deviceTimeZone() }, { saveKey }), emitShiftsChanged);
     return data.data;
 };
 

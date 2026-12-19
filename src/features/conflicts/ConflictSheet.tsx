@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
+import { Buddy } from "@/components/Buddy";
 import { ShiftList, ShiftRow } from "@/components/ShiftRow";
 import { Button } from "@/components/ui/Button";
 import { SectionLabel } from "@/components/ui/Field";
@@ -56,7 +56,7 @@ export function ConflictSheet({ conflict, fromId, toId, onClose }: { conflict: "
         <SkeletonRows rows={3} />
       ) : !first || !second ? (
         <div className="flex flex-col items-center surface px-6 py-10 text-center">
-          <CircleCheck aria-hidden className="mb-3 size-10 text-success" />
+          <Buddy mood="happy" size={88} className="mb-2" />
           <p className="text-lg font-semibold">All clear</p>
           <p className="mt-1 text-sm text-muted-foreground">These two shifts no longer clash.</p>
         </div>
@@ -70,10 +70,13 @@ export function ConflictSheet({ conflict, fromId, toId, onClose }: { conflict: "
 
           {overlap && (
             <>
-              <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                Both run from {formatTime(second.startTime)} to {formatTime(first.endTime < second.endTime ? first.endTime : second.endTime)} —{" "}
+              <div className="mt-4 flex items-center gap-3 rounded-xl bg-destructive/10 py-3 pr-4 pl-3 text-sm text-destructive">
+                <Buddy mood="worried" size={52} />
+                <p className="min-w-0 flex-1">
+                  Both run from {formatTime(second.startTime)} to {formatTime(first.endTime < second.endTime ? first.endTime : second.endTime)} —{" "}
                 {formatDuration(minutesBetween(second.startTime, first.endTime < second.endTime ? first.endTime : second.endTime))} in two places at once.
-              </p>
+                </p>
+              </div>
               <div className="mt-5">
                 <SectionLabel>Ways to fix it</SectionLabel>
                 <ul className="divide-y divide-border surface">
@@ -86,12 +89,15 @@ export function ConflictSheet({ conflict, fromId, toId, onClose }: { conflict: "
 
           {travel && (
             <>
-              <p className={`mt-4 rounded-xl px-4 py-3 text-sm ${travel.severity === "late" ? "bg-destructive/10 text-destructive" : "bg-warning/15 text-foreground"}`}>
+              <div className={`mt-4 flex items-center gap-3 rounded-xl py-3 pr-4 pl-3 text-sm ${travel.severity === "late" ? "bg-destructive/10 text-destructive" : "bg-warning/15 text-foreground"}`}>
+                <Buddy mood="worried" size={52} />
+                <p className="min-w-0 flex-1">
                 {travel.severity === "late"
                   ? `You’d be about ${travel.lateByMinutes} min late to ${jobName(second.job)}.`
                   : `You’d arrive at ${jobName(second.job)} with only ${travel.slackMinutes} min to spare.`}{" "}
                 {travel.travelMinutes} min by {commuteLabel(travel.mode)}: leave {formatTime(first.endTime)}, arrive {formatTime(travel.earliestStart)}. The gap is {formatDuration(travel.gapMinutes)}.
-              </p>
+                </p>
+              </div>
               <div className="mt-5">
                 <SectionLabel>Ways to fix it</SectionLabel>
                 <ul className="divide-y divide-border surface">

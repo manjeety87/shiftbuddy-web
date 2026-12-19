@@ -18,6 +18,10 @@ const PAGES: AssistantPage[] = ["home", "shifts", "calendar", "jobs", "timesheet
 const SLEEP_AFTER_MS = 30_000;
 // The kept conversation is written once things settle, not on every line of a reply
 const KEEP_DELAY_MS = 1500;
+// Long enough to notice; after that Buddy is calm again
+const CHEER_MS = 2600;
+// Good news only: confetti on "Shift removed" would be odd
+const CHEERED: Saved["type"][] = ["addShifts", "addJob", "logHours"];
 
 type RequestError = { response?: { data?: { message?: string } | null } };
 const errorText = (err: unknown) => (err as RequestError).response?.data?.message ?? "Couldn’t reach ShiftBuddy. Check your connection and try again.";
@@ -78,6 +82,8 @@ export function Assistant() {
   const [phase, setPhase] = useState<"idle" | "thinking" | "speaking">("idle");
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState("");
+  // Counts what was just added; Buddy celebrates until the timer clears it
+  const [cheer, setCheer] = useState(0);
   // The line being read aloud: its speaker shows Stop
   const [reading, setReading] = useState<number | null>(null);
   const host = useSyncExternalStore(open ? subscribeToDialogs : subscribeToNothing, open ? topDialog : noDialog, noDialog);
@@ -104,6 +110,15 @@ export function Assistant() {
     setMessages((list) => [...list, { ...message, id }]);
     return id;
   }, []);
+
+  const celebrate = useCallback((saved: Saved | null) => {
+    if (saved && saved.count > 0 && CHEERED.includes(saved.type)) setCheer((count) => count + 1);
+  }, []);
+  useEffect(() => {
+    if (cheer === 0) return;
+    const timer = setTimeout(() => setCheer(0), CHEER_MS);
+    return () => clearTimeout(timer);
+  }, [cheer]);
 
   // Carry on where they stopped, when they keep chats (on the account: any device)
   useEffect(() => {
@@ -205,13 +220,14 @@ export function Assistant() {
   const finishTurn = useCallback(
     async (turn: AssistantTurn, spoken: boolean) => {
       const id = add({ role: "assistant", text: turn.reply, speech: turn.speech ?? undefined, saved: turn.saved ?? undefined });
+      celebrate(turn.saved);
       setPending(turn.pending);
       if (turn.pending) cardSpoken.current = spoken;
       turn.actions.forEach(runAction);
       if (spoken) await say(id, turn.speech ?? turn.reply);
       settle();
     },
-    [add, runAction, say, settle],
+    [add, celebrate, runAction, say, settle],
   );
 
   const failTurn = useCallback(
@@ -317,6 +333,7 @@ export function Assistant() {
     setSaving(true);
     try {
       const saved = await confirmProposal(pending);
+      celebrate(saved);
       setPending(null);
       const text = savedText(saved);
       const id = add({ role: "assistant", text, saved });
@@ -363,6 +380,7 @@ export function Assistant() {
       // Cutting the voice off ends `say`, and the turn carries on from there
       onStopSpeaking={stopSpeaking}
       reading={reading}
+      cheering={cheer > 0}
       onReadAloud={readAloud}
       onSave={() => void save()}
       onDismissCard={() => setPending(null)}

@@ -8,8 +8,8 @@ Plan and decisions so any session can carry on. Read this whole file before work
 |---|---|---|
 | 1 | Research + design canvas (icon directions, Buddy's moods, in-app screens, Lottie vs SVG) | ✅ 2026-12-17 |
 | 2 | Mann picks: icon direction (A, B or C), keep Buddy, which moods | ✅ 2026-12-18: icon **A (Stopwatch buddy)**, in-app board approved |
-| 3 | Build in the app, locally on `dev` (component, empty states, loading, Scan, Getting started done, icon/favicon) | ✅ 2026-12-18, waiting for Mann's review |
-| 4 | Screenshots to Mann; push only when he says (see the UI-changes-local-first rule) | 📋 |
+| 3 | Build in the app, locally on `dev` (component, empty states, loading, Scan, Getting started done, icon/favicon) | ✅ 2026-12-18 |
+| 4 | Screenshots to Mann; push only when he says (see the UI-changes-local-first rule) | ✅ 2026-12-18: live on main (`42e5494`); phone picker fix `c3fa962` on 2026-12-19 |
 
 - 2026-12-17: researched formats and illustration use; built the design canvas (link below). Recommended icon A (Stopwatch buddy) and SVG + CSS for Buddy. Installing the Lottie skills (`diffusionstudio/lottie@text-to-lottie`, `lottiefiles/motion-design-skill@motion-design`) was blocked; the Lottie file was written as code instead.
 - 2026-12-18: Mann approved board 3 (Buddy in the app: Home empty "Day off", "You're all set" with "Done", Scan "Reading"). Next: ask him for the icon direction, then step 3.
@@ -18,6 +18,7 @@ Plan and decisions so any session can carry on. Read this whole file before work
 - 2026-12-18: Mann: the idle loading Buddy "looks like just an image", and the placeholder rows could have Buddy too. New `loading` mood (sweep ring, hop, glance); startup screen and every `SkeletonRows` past 1 s. His ideas for a Buddy picker in Settings and calling the assistant Buddy are in section 4 for later. Also panels can't be closed by accident while work is on its way (BACKLOG 5.10).
 - 2026-12-18: 15 Buddy looks and 5 loading styles in Settings › Customize; happy Buddy on "No missed shifts", Buddy on every empty state (section 5). Found a backend sign-out race while testing (BACKLOG 5.14); fixed in `../shiftbuddy-api` with Mann's OK. The tab's icon now follows the theme.
 - 2026-12-19: on a phone, the Buddy and card pickers slid sideways at the last chips (`scrollIntoView` scrolled the panel too). Fixed with `lib/scrollWithin.ts` and panels that can't be scrolled sideways (`overflow: clip`); the layout checker now flags anything slid sideways, and both pickers are tapped through every chip in e2e. Pushes to staging/main now go through `npm run verify` (pre-push hook).
+- 2026-12-19: Mann asked for the section 4 ideas. Built locally: "Ask Buddy", the look on the account, and Buddy on clashes (section 6). Next: Mann checks the look; the migration runs before the API deploys; push when he says.
 
 ## 1. The design canvas (saved in Claude)
 
@@ -82,9 +83,9 @@ Lottie stays an option for a future elaborate one-off scene. Rive lost on weight
 
 Mann's thoughts, 2026-12-18. Not scheduled: each needs research → decide → cross-question before it's built.
 
-- **Make Buddy yours: built 2026-12-18 (see section 5).** Still open: a name for Buddy; saving the look on the account so the phone app matches; whether the phone app's icon follows (iOS/Android allow alternate icons; the web favicon can't).
-- **The assistant is Buddy.** Call the assistant "Buddy" ("Ask Buddy"), with Buddy's face on its button and in its replies, and moods for its states (think while answering, worried when it couldn't do something, celebrate when shifts were added). Questions: keep the mic icon recognisable on the phone button; the voice and the replies should sound like the same character; what the mobile app does.
-- **More states to cover.** Overlap / can't-get-there-in-time ("Needs a look", worried); the week with nothing on; the assistant's empty first screen (wave).
+- **Make Buddy yours: built 2026-12-18 (see section 5).** Saved on the account since 2026-12-19 (section 6); the phone app still has to read it. Still open: a name for Buddy; whether the phone app's icon follows (iOS/Android allow alternate icons; the web favicon can't).
+- **The assistant is Buddy: built 2026-12-19 (section 6).** The idea was: call the assistant "Buddy" ("Ask Buddy"), with Buddy's face on its button and in its replies, and moods for its states (think while answering, worried when it couldn't do something, celebrate when shifts were added). Questions: keep the mic icon recognisable on the phone button; the voice and the replies should sound like the same character; what the mobile app does.
+- **More states to cover: clashes and the assistant's first screen built 2026-12-19.** Was: overlap / can't-get-there-in-time ("Needs a look", worried); the week with nothing on; the assistant's empty first screen (wave).
 
 ## 5. Buddy's looks and loading styles (built 2026-12-18)
 
@@ -94,7 +95,17 @@ Mann's ask: like the 21 card styles, let people pick Buddy, with the moods kept 
 - **One face for all.** Buddy.tsx draws the eyes, mouth and every mood on a face plate at (60, 66); a look is only a body (`back`, `body` with the plate, `front`). So each mood is the same in every look, and a new look is a few shapes, not seven drawings.
 - **5 loading styles:** Sweep (default: a ring goes round), Look around (only the eyes, the one Mann liked), Dots, Rock, Bounce (with a shadow). The eyes glance in all of them.
 - **New mood `happy`** (closed smiling eyes, smile): "No missed shifts this year". Calm `idle` on "No past shifts"; `wave` on the timesheet's "Add a job first". Every `EmptyState` now has Buddy.
-- **Picked in Settings › Customize › Buddy** (`BuddySheet`, same pattern as the card picker: a list or phone chips with a swipe, all 7 moods live in the look, the loading chips under them; Save/Cancel). Saved on this browser (`buddyLook`, `buddyLoading`), like the theme and the card.
+- **Picked in Settings › Customize › Buddy** (`BuddySheet`, same pattern as the card picker: a list or phone chips with a swipe, all 7 moods live in the look, the loading chips under them; Save/Cancel). Saved on the account since 2026-12-19, with a copy in this browser (section 6).
 - **The brand stays the stopwatch:** app icon, favicon, sidebar and sign-in logo, crash page. Only Buddy in the app changes.
 - **The tab's icon follows the theme** (Mann, 2026-12-18; `ThemeFavicon`): on load and on every theme or light/dark change, the mark is redrawn in the theme's colours and swapped into the page's `rel="icon"` links. Chrome, Edge and Firefox show it; Safari doesn't redraw a swapped icon (Apple Discussions thread 256230350), so it keeps the green file, as do bookmarks, search results and the phone home-screen icon (`apple-icon.png`). Sources: web.dev "Building an adaptive favicon", CSS-Tricks on SVG favicons.
 - Cross-questioned: 15 looks risk the character getting lost; kept because the face and colours never change, and the default stays the brand. If people mostly keep the default, cut the list later, like the card styles.
+
+## 6. Ask Buddy, and the look on the account (built 2026-12-19)
+
+- **"Ask Buddy"** on the sidebar and the phone button; the panel's title is "Buddy"; it introduces itself ("Hi, I'm Buddy"). The prompt says its name too, and that it is an AI if asked (moderate anthropomorphism helps trust, pretending to be a person doesn't: AI & Society 2025, s00146-025-02438-z; Ada, "Design your bot's persona": a mascot picture helps people remember the bot).
+- **The mic stays recognisable:** the phone button is Buddy's face with a small mic badge. The face is still there (no animation): it sits over every page.
+- **One Buddy at a time in the panel.** No messages: a big one waving. After that a small one in the header: thinking, worried after a failure, celebrating for 2.6 s after shifts, hours or a job are added (not after a removal), else calm. While listening the header turns the accent colour, which is Buddy's own, so the voice bars show instead.
+- **Clashes:** worried Buddy beside what's wrong in the overlap and tight-connection panels, happy on "All clear". Not on Home's "Needs a look" row: the rule in section 2 (never on Home's working cards) stands.
+- **The look is on the account** (`users.buddyLook`, `users.buddyLoading`; null = never chosen), so every device matches. Themes stay per browser (people ask Discord and Firefox to stop syncing those, since screens differ); a mascot has no such reason. The browser keeps a copy because Buddy is on the loading screen before we know who signed in, and remembers whose it is (`buddyOwner`): one person's Buddy doesn't stay for the next on a shared computer. A pick made before this moves up to the account once.
+- **The API accepts any id in shape**, so a new look needs no API deploy; an app that doesn't know an id shows the stopwatch.
+- **The phone app** still has to read the two fields and draw the looks (its own repo).

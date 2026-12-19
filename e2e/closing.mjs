@@ -6,6 +6,7 @@
 //    reading, Stop and Close stops the request (not just hides it).
 // 3. Leaving the page (closing the tab) while a save is on its way asks first.
 // 4. A server error on the session check never signs anyone out: Try Again brings them back.
+// 5. A save whose answer is lost: pressing Add again doesn't make a second one (BACKLOG 5.12).
 // One @test.local account, deleted after. SHOTS=<folder> saves pictures.
 import { chromium } from "playwright";
 import { hideDevBadge } from "./devBadge.mjs";
@@ -88,6 +89,66 @@ try {
   await page.getByRole("button", { name: /Boathouse/ }).waitFor();
   check("and the job is there, once", (await api("get", "/jobs")).length === 1);
   await page.unroute("**/api/jobs");
+
+  // 5. The save reaches the server, its answer never reaches us (what a 15 s timeout looks like)
+  const loseAnswerOnce = async (pattern) => {
+    let lost = false;
+    await page.route(pattern, async (route) => {
+      if (lost || route.request().method() !== "POST") return route.continue();
+      lost = true;
+      await route.fetch();
+      await route.abort();
+    });
+  };
+  const jobsNamed = async (name) => (await api("get", "/jobs")).filter((job) => job.companyName === name).length;
+  const fillJob = async (name) => {
+    await page.getByRole("button", { name: "Add a job" }).click();
+    await sheet().getByLabel("Workplace").fill(name);
+    await sheet().getByLabel("Your role").fill("Barista");
+    await sheet().getByRole("button", { name: "Add", exact: true }).click();
+    await sheet().getByText(/isn’t answering/).waitFor();
+  };
+  await loseAnswerOnce("**/api/jobs");
+  await fillJob("Lost Cafe");
+  check("a lost answer: the panel stays and says so, though it was saved", (await jobsNamed("Lost Cafe")) === 1);
+  await sheet().getByRole("button", { name: "Add", exact: true }).click();
+  await sheet().waitFor({ state: "detached" });
+  check("Add again: the panel closes and there is still one job", (await jobsNamed("Lost Cafe")) === 1, `${await jobsNamed("Lost Cafe")} jobs`);
+  await page.unroute("**/api/jobs");
+
+  await loseAnswerOnce("**/api/jobs");
+  await fillJob("Typo Cafe");
+  await sheet().getByLabel("Workplace").fill("Fixed Cafe");
+  await sheet().getByRole("button", { name: "Add", exact: true }).click();
+  await sheet().getByText(/Your first save went through/).waitFor();
+  check("changed after a lost answer: it says the first one is saved, and adds no second", (await jobsNamed("Typo Cafe")) === 1 && (await jobsNamed("Fixed Cafe")) === 0);
+  await shot("close-already-saved");
+  check("and the list behind already shows it", (await page.getByRole("button", { name: /Typo Cafe/, includeHidden: true }).count()) > 0);
+  await sheet().getByRole("button", { name: "Cancel" }).click();
+  await question().getByRole("button", { name: "Discard" }).click();
+  await sheet().waitFor({ state: "detached" });
+  await page.unroute("**/api/jobs");
+
+  // The same on shifts, straight at the API: two at once, and a clash kept on purpose
+  {
+    const jobId = (await api("get", "/jobs"))[0].id;
+    const at = (hours) => new Date(Math.ceil(Date.now() / 3600000) * 3600000 + hours * 3600000).toISOString();
+    const post = async (key, data) => {
+      const response = await desk.request.post(`${BASE}/api/shifts`, { data: { jobId, ...data }, headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": key } });
+      return { status: response.status(), id: (await response.json()).data?.id };
+    };
+    const shift = { startTime: at(48), endTime: at(54) };
+    const twins = await Promise.all([post("e2e-twin-000000000001", shift), post("e2e-twin-000000000001", shift)]);
+    check("the same save twice at the same moment: one shift, the same answer", twins.every(({ status }) => status === 201) && twins[0].id === twins[1].id, JSON.stringify(twins));
+    const clash = await post("e2e-clash-00000000001", shift);
+    const kept = await post("e2e-clash-00000000001", { ...shift, allowOverlap: true });
+    const again = await post("e2e-clash-00000000001", { ...shift, allowOverlap: true });
+    check("a clash refused, then Save Anyway with the same key: saved once", clash.status === 409 && kept.status === 201 && again.id === kept.id, JSON.stringify([clash, kept, again]));
+    const all = await api("get", "/shifts");
+    check("two shifts in all", all.length === 2, `${all.length}`);
+    // The scan below starts from the empty Shifts page
+    for (const { id } of all) await api("delete", `/shifts/${id}`);
+  }
 
   // 2. Scan reading
   let stopped = false;

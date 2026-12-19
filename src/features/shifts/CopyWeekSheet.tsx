@@ -6,6 +6,7 @@ import { Sheet, type SheetHandle } from "@/components/ui/Sheet";
 import type { Shift } from "@/interfaces/shift.d";
 import { errorMessage } from "@/lib/api";
 import { addDays } from "@/lib/inputs";
+import { useSaveKey } from "@/lib/saveKey";
 import { createShiftsBulk } from "@/lib/shifts";
 import { formatDuration, resolveShiftRange, toShiftTimes } from "@/lib/shiftTime";
 import { useMyJobs } from "@/lib/useMyJobs";
@@ -21,6 +22,7 @@ const shortDate = (date: Date) => date.toLocaleDateString("en-US", { month: "sho
  */
 export function CopyWeekSheet({ shifts, weekStart, onClose }: { shifts: Shift[]; weekStart: Date; onClose: () => void }) {
   const sheet = useRef<SheetHandle>(null);
+  const saveKey = useSaveKey();
   const { data: jobs } = useMyJobs();
   // Seven days on by calendar date, not by 7 × 24 h, so a shift keeps its time of day across a DST change
   const [drafts, setDrafts] = useState<Draft[]>(() =>
@@ -52,6 +54,7 @@ export function CopyWeekSheet({ shifts, weekStart, onClose }: { shifts: Shift[];
             const range = resolveShiftRange(draft.times);
             return { jobId: draft.jobId as string, startTime: range.startAt.toISOString(), endTime: range.endAt.toISOString(), notes: draft.notes };
           }),
+          saveKey,
         ),
       );
       sheet.current?.dismiss();

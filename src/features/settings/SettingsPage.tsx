@@ -264,7 +264,7 @@ export function SettingsPage() {
             <FeatureSwitches items={EXTRA_FEATURES} />
             <GroupLabel>Calendar</GroupLabel>
             <FeatureSwitches items={CALENDAR_FEATURES} />
-            <GroupLabel>Assistant</GroupLabel>
+            <GroupLabel>Ask Buddy</GroupLabel>
             <FeatureSwitches items={ASSISTANT_FEATURES} />
             {features.rememberChats && <AssistantMemory />}
             <GroupLabel>Emails</GroupLabel>

@@ -15,6 +15,7 @@ import type { Place } from "@/interfaces/user.d";
 import { errorMessage } from "@/lib/api";
 import { showAlert } from "@/lib/dialog";
 import { createJob, deleteJob, getJobById, updateJob } from "@/lib/jobs";
+import { useSaveKey } from "@/lib/saveKey";
 import { notify } from "@/lib/notify";
 import { useUser } from "@/lib/session";
 
@@ -53,6 +54,7 @@ const valuesOf = (job: Job): JobValues => ({
 /** Add a job, or change / delete one. A job is known by its workplace; the role is the detail. */
 export function JobSheet({ jobId, onClose }: { jobId?: string; onClose: () => void }) {
   const sheet = useRef<SheetHandle>(null);
+  const saveKey = useSaveKey();
   const user = useUser();
   const [values, setValues] = useState<JobValues>(EMPTY);
   const [baseline, setBaseline] = useState<string | null>(jobId ? null : JSON.stringify(EMPTY));
@@ -104,7 +106,7 @@ export function JobSheet({ jobId, onClose }: { jobId?: string; onClose: () => vo
     };
     try {
       if (jobId) await updateJob(jobId, input);
-      else await createJob(input as Parameters<typeof createJob>[0]);
+      else await createJob(input as Parameters<typeof createJob>[0], saveKey);
       sheet.current?.dismiss();
     } catch (failure) {
       setError(errorMessage(failure, "Couldn’t save this job."));

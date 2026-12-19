@@ -208,10 +208,10 @@ try {
 
   await step("assistant", async () => {
     await open("home");
-    await tappable(page.getByRole("button", { name: "Assistant" })).click();
-    await page.getByRole("region", { name: "Assistant" }).waitFor();
+    await tappable(page.getByRole("button", { name: "Ask Buddy" })).click();
+    await page.getByRole("region", { name: "Ask Buddy" }).waitFor();
     await look("assistant");
-    await tappable(page.getByRole("button", { name: "Close the assistant" })).click();
+    await tappable(page.getByRole("button", { name: "Close Buddy" })).click();
   });
 
   // Every panel

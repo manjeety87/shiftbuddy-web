@@ -49,6 +49,9 @@ export interface User {
     features: Features;
     /** The IANA zone the apps last reported; the weekly reminder goes out in it */
     timeZone?: string | null;
+    /** Buddy's look and loading style (ids in components/buddy/styles); null = never chosen, missing = an older backend */
+    buddyLook?: string | null;
+    buddyLoading?: string | null;
 }
 
 /** A browser never receives the refresh token: the backend keeps it in an httpOnly cookie. */

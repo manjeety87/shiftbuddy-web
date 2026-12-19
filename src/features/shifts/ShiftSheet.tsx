@@ -13,6 +13,7 @@ import { confirmOverlap, getOverlapConflicts } from "@/lib/conflicts";
 import { formatTime } from "@/lib/dateUtils";
 import { missedTag } from "@/lib/missedShifts";
 import { deleteShiftsWithUndo } from "@/lib/shiftActions";
+import { useSaveKey } from "@/lib/saveKey";
 import { confirmShortShift } from "@/lib/shiftDialogs";
 import { createShift, getShiftById, updateShift } from "@/lib/shifts";
 import { defaultShiftTimes, formatDuration, MIN_SHIFT_MINUTES, resolveShiftRange, toShiftTimes, withDuration, type ShiftTimes } from "@/lib/shiftTime";
@@ -84,6 +85,7 @@ function MissedRow({ shift }: { shift: Shift }) {
 /** Add a shift (optionally on `date`), or change / delete one. */
 export function ShiftSheet({ shiftId, date, onClose }: { shiftId?: string; date?: Date; onClose: () => void }) {
   const sheet = useRef<SheetHandle>(null);
+  const saveKey = useSaveKey();
   const features = featuresOf(useUser());
   const { data: jobs } = useMyJobs();
   const [saved, setSaved] = useState<Shift | null>(null);
@@ -149,7 +151,7 @@ export function ShiftSheet({ shiftId, date, onClose }: { shiftId?: string; date?
     }
     // Notes are always sent: on an edit an emptied field has to clear the saved note
     const input = { jobId, startTime: range.startAt.toISOString(), endTime: range.endAt.toISOString(), notes: notes.trim() };
-    const send = (allowOverlap?: boolean) => (shiftId ? updateShift(shiftId, { ...input, allowOverlap }) : createShift({ ...input, allowOverlap }));
+    const send = (allowOverlap?: boolean) => (shiftId ? updateShift(shiftId, { ...input, allowOverlap }) : createShift({ ...input, allowOverlap }, saveKey));
 
     setBusy("save");
     try {

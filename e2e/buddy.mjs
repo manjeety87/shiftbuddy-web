@@ -7,6 +7,8 @@
 //    saw it unfinished.
 // 4. Worried when something fails: Scan, a page that cannot load, 404.
 // 5. Stands still under reduced motion, follows a dark theme, fits a phone.
+// 6. The look is on the account: another browser gets it, someone else's on a shared computer doesn't stick.
+// 7. Overlapping shifts: worried, and happy once they no longer clash.
 // One @test.local account, deleted after. SHOTS=<folder> saves pictures.
 import { chromium, devices } from "playwright";
 import { inspect } from "./inspect.mjs";
@@ -268,6 +270,27 @@ try {
   check("no missed shifts: Buddy is happy", await empty.isVisible() && (await page.locator("main").filter({ has: empty }).locator('[data-buddy="happy"]').count()) > 0);
   await shot("buddy-missed-happy");
 
+  // The look is on the account. First: what another person left on this browser is not mine
+  const look = (p = page) => p.locator('main [data-buddy="sleep"]').first().getAttribute("data-look");
+  const leftHere = (owner) =>
+    page.evaluate((id) => {
+      localStorage.setItem("shiftbuddy.buddyLook", "bear");
+      if (id) localStorage.setItem("shiftbuddy.buddyOwner", id);
+      else localStorage.removeItem("shiftbuddy.buddyOwner");
+    }, owner);
+  const settled = (id, p = page) => p.waitForFunction((want) => document.querySelector('main [data-buddy="sleep"]')?.getAttribute("data-look") === want, id);
+  await leftHere("somebody-else");
+  await page.goto(`${BASE}/shifts`);
+  await settled("stopwatch");
+  check("a look left by someone else on this browser goes back to the default", (await look()) === "stopwatch" && (await api("get", "/auth/me")).buddyLook === null);
+  // A pick from before accounts kept it moves up to the account
+  await leftHere(null);
+  const movedUp = page.waitForResponse((response) => response.url().endsWith("/auth/profile") && response.request().postData()?.includes("buddyLook"));
+  await page.goto(`${BASE}/shifts`);
+  await movedUp;
+  check("a pick made before accounts kept it moves to the account", (await api("get", "/auth/me")).buddyLook === "bear" && (await look()) === "bear");
+  await api("patch", "/auth/profile", { buddyLook: "stopwatch", buddyLoading: "sweep" });
+
   // Your Buddy: Settings › Customize, fifteen looks, every mood in each, saved and used everywhere
   await page.goto(`${BASE}/settings#customize`);
   const card = page.locator("section[aria-labelledby=customize-buddy-title]");
@@ -291,17 +314,32 @@ try {
     if (SHOTS) await picker.locator("figure").first().locator("..").screenshot({ path: `${SHOTS}/look-${id}.png` });
   }
   await picker.getByText("Cat", { exact: true }).first().click();
+  await page.route("**/api/auth/profile", (route) => route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ success: false, message: "Test stop" }) }));
+  await picker.getByRole("button", { name: "Save" }).click();
+  await picker.getByText("Test stop").waitFor();
+  check("a save that fails says so and changes nothing", (await page.evaluate(() => localStorage.getItem("shiftbuddy.buddyLook"))) === "stopwatch");
+  await page.unroute("**/api/auth/profile");
   await picker.getByRole("button", { name: "Save" }).click();
   await picker.waitFor({ state: "detached" });
+  const account = await api("get", "/auth/me");
+  check("Save puts it on the account", account.buddyLook === "cat" && account.buddyLoading === "bounce", JSON.stringify([account.buddyLook, account.buddyLoading]));
+  {
+    const elsewhere = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await hideDevBadge(elsewhere);
+    await elsewhere.request.post(`${BASE}/api/auth/login`, { data: { email, password: "Testing123" }, headers: { "X-Auth-Transport": "cookie" } });
+    await elsewhere.addCookies([{ name: "sb_signed_in", value: "1", url: BASE }]);
+    const other = await elsewhere.newPage();
+    await other.goto(`${BASE}/shifts`);
+    await settled("cat", other);
+    check("another browser shows the same Buddy", (await look(other)) === "cat");
+    await elsewhere.close();
+  }
   check("Save keeps the look and the loading", (await page.evaluate(() => [localStorage.getItem("shiftbuddy.buddyLook"), localStorage.getItem("shiftbuddy.buddyLoading")].join())) === "cat,bounce");
   await page.goto(`${BASE}/shifts`);
   await buddy("sleep").waitFor();
   check("the whole app uses the new look", (await page.locator('main [data-buddy="sleep"]').getAttribute("data-look")) === "cat");
   check("the logo stays the stopwatch", (await page.locator("aside a[href='/home']").first().locator("[data-look]").count()) === 0);
-  await page.evaluate(() => {
-    localStorage.removeItem("shiftbuddy.buddyLook");
-    localStorage.removeItem("shiftbuddy.buddyLoading");
-  });
+  await api("patch", "/auth/profile", { buddyLook: "stopwatch", buddyLoading: "sweep" });
 
   // 3. The last step done: "You're all set", once
   await api("post", "/shifts", { jobId: job.id, startTime: at(30), endTime: at(36) });
@@ -321,6 +359,20 @@ try {
   await page.reload();
   await page.waitForTimeout(1500);
   check("someone who finished before never gets it", (await page.getByText("You’re all set").count()) === 0);
+
+  // Two shifts at the same time
+  const clash = await api("post", "/shifts", { jobId: job.id, startTime: at(31), endTime: at(35), allowOverlap: true });
+  await page.goto(`${BASE}/home`);
+  await page.getByText(/Corner Cafe and Corner Cafe overlap/).first().click();
+  await buddy("worried").waitFor();
+  check("overlapping shifts: Buddy looks worried beside what's wrong", await page.getByText(/in two places at once/).isVisible());
+  await page.waitForTimeout(400);
+  await shot("buddy-overlap");
+  check("the overlap panel has nothing cut off", (await page.evaluate(inspect)).length === 0, (await page.evaluate(inspect)).join(" | "));
+  await api("delete", `/shifts/${clash.id}`);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.getByText("All clear").waitFor();
+  check("once they no longer clash: Buddy is happy", await buddy("happy").isVisible());
 
   check("no page errors", errors.length === 0, errors.join(" | "));
 } catch (error) {

@@ -1,7 +1,8 @@
 "use client";
 
+import { Buddy } from "@/components/Buddy";
 import { BuddyMark } from "@/components/BuddyMark";
-import { ChevronsUpDown, LogOut, Mic, Plus, Search, Settings } from "lucide-react";
+import { ChevronsUpDown, LogOut, Plus, Search, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -173,11 +174,11 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         <button
           type="button"
           onClick={toggleAssistant}
-          title="Assistant"
+          title="Ask Buddy"
           className="flex h-9 items-center justify-center gap-2 rounded-lg bg-card/70 text-sm text-muted-foreground shadow-card transition-[scale,background-color] duration-150 ease-out active:scale-[0.98] lg:h-8 lg:justify-start lg:px-2.5 pointer-fine:hover:bg-card"
         >
-          <Mic aria-hidden className="size-4 shrink-0" />
-          <span className="sr-only flex-1 text-left lg:not-sr-only">Assistant</span>
+          <Buddy mood="happy" size={24} className="[&_*]:animate-none! lg:-mx-1" />
+          <span className="sr-only flex-1 text-left lg:not-sr-only">Ask Buddy</span>
           <Kbd className="max-lg:hidden!">{isMac ? "⌘J" : "Ctrl J"}</Kbd>
         </button>
         <button

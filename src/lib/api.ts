@@ -24,6 +24,8 @@ interface RequestOptions {
   responseType?: "json" | "blob";
   /** Lets the caller stop the request (Scan's "Stop"); the timeout still applies */
   signal?: AbortSignal;
+  /** Sent as Idempotency-Key: however often this save is tried, it is done once (lib/saveKey) */
+  saveKey?: string;
 }
 
 export class HttpError extends Error {
@@ -109,6 +111,7 @@ const sendNow = async (method: string, url: string, body: unknown, options: Requ
         ...TRANSPORT,
         ...(token && { Authorization: `Bearer ${token}` }),
         ...(body !== undefined && !isForm && { "Content-Type": "application/json" }),
+        ...(options.saveKey && { "Idempotency-Key": options.saveKey }),
       },
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       credentials: "same-origin",

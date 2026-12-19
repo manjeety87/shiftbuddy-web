@@ -13,7 +13,7 @@ import { openSheet } from "@/lib/sheets";
  * Settings › Customize: how the app looks to you, beyond the theme. Buddy's look first
  * (BuddySheet), then the next-shift card on Home: the one you use, drawn with a sample
  * shift, and Change to pick another in a panel (twenty-one previews down this page were
- * eight phone screens of scrolling). Saved on this browser, like the theme.
+ * eight phone screens of scrolling). The card is saved on this browser, like the theme; Buddy is on the account.
  */
 export function Customize() {
   const saved = usePreference("nextShiftCard");
@@ -61,7 +61,7 @@ function BuddyChoice() {
             Buddy
           </h3>
           <p className="text-xs text-pretty text-muted-foreground">
-            <span className="font-medium text-foreground">{look.name}</span>, loading with {loading.name.toLowerCase()}. Buddy keeps you company when a page is empty, loading or done.
+            <span className="font-medium text-foreground">{look.name}</span>, loading with {loading.name.toLowerCase()}. Buddy answers when you ask, and keeps you company when a page is empty, loading or done. The same on every device.
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => openSheet({ kind: "buddy" })}>

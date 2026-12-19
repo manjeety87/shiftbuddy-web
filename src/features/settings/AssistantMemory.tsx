@@ -30,7 +30,7 @@ export function AssistantMemory() {
   };
 
   const forgetAll = () =>
-    showAlert("Delete chats and notes?", "The assistant forgets your conversation and everything it noted, on the web and your phone. Remembering stays on for new chats.", [
+    showAlert("Delete chats and notes?", "Buddy forgets your conversation and everything it noted, on the web and your phone. Remembering stays on for new chats.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -50,13 +50,13 @@ export function AssistantMemory() {
       },
     ]);
 
-  if (isLoading) return <p className="px-9 py-3 text-xs text-muted-foreground">Loading what the assistant kept…</p>;
-  if (error || !data) return <p className="px-9 py-3 text-xs text-muted-foreground">Couldn’t load what the assistant kept.</p>;
+  if (isLoading) return <p className="px-9 py-3 text-xs text-muted-foreground">Loading what Buddy kept…</p>;
+  if (error || !data) return <p className="px-9 py-3 text-xs text-muted-foreground">Couldn’t load what Buddy kept.</p>;
 
   const kept = data.messages.length;
   return (
     <div className="pr-4 pb-3.5 pl-9">
-      <p className="text-xs font-medium text-muted-foreground">{data.notes.length === 0 ? "No notes yet — tell the assistant something to remember." : "Notes"}</p>
+      <p className="text-xs font-medium text-muted-foreground">{data.notes.length === 0 ? "No notes yet — tell Buddy something to remember." : "Notes"}</p>
       {data.notes.length > 0 && (
         <ul className="mt-1.5 divide-y divide-border rounded-lg bg-card shadow-card">
           {data.notes.map((note) => (

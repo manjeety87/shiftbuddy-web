@@ -2,6 +2,7 @@
 
 import { ArrowUp, Check, Maximize2, Mic, SquarePen, Square, Volume2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Buddy, type BuddyMood } from "@/components/Buddy";
 import { Button, Spinner } from "@/components/ui/Button";
 import type { Proposal, Saved } from "@/lib/assistant";
 import { ProposalCard } from "./ProposalCard";
@@ -52,6 +53,8 @@ interface PanelProps {
   onSave: () => void;
   onDismissCard: () => void;
   onNewChat: () => void;
+  /** Something was just added: Buddy celebrates for a moment */
+  cheering: boolean;
   /** Ask once whether to keep chats (the Remember assistant chats feature) */
   askToRemember: boolean;
   onRemember: (keep: boolean) => void;
@@ -168,17 +171,20 @@ export function AssistantPanel(props: PanelProps) {
 
   const lastReply = [...messages].reverse().find((message) => message.role === "assistant");
 
+  // Buddy's face follows the conversation; the words beside it say the same thing
+  const mood: BuddyMood = phase === "thinking" ? "think" : props.cheering ? "celebrate" : messages.at(-1)?.failed ? "worried" : phase === "speaking" ? "happy" : "idle";
+
   if (asPill) {
     return (
-      <div ref={pill} role="region" aria-label="Assistant" onKeyDown={onKeyDown} className="assistant-pill frosted fixed top-3 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-card/85 py-1.5 pr-1.5 pl-1.5 shadow-pop backdrop-blur-xl backdrop-saturate-150">
+      <div ref={pill} role="region" aria-label="Ask Buddy" onKeyDown={onKeyDown} className="assistant-pill frosted fixed top-3 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full bg-card/85 py-1.5 pr-1.5 pl-1.5 shadow-pop backdrop-blur-xl backdrop-saturate-150">
         {canListen && <MicButton size="sm" phase={phase} listening={listening} disabled={false} onMic={props.onMic} onStopSpeaking={props.onStopSpeaking} />}
         <p aria-live="polite" className="max-w-80 min-w-0 truncate text-sm">
           {pending ? (listening ? "A card is waiting — say “yes”, or open it" : "A card is waiting") : phase === "idle" && lastReply ? lastReply.text : status}
         </p>
-        <button type="button" aria-label="Open the assistant" title="Open the assistant" onClick={() => setExpanded(true)} className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[scale,background-color] duration-150 ease-out active:scale-90 pointer-fine:hover:bg-hover">
+        <button type="button" aria-label="Open Buddy" title="Open Buddy" onClick={() => setExpanded(true)} className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[scale,background-color] duration-150 ease-out active:scale-90 pointer-fine:hover:bg-hover">
           <Maximize2 aria-hidden className="size-3.5" />
         </button>
-        <button type="button" aria-label="Close the assistant" title="Close" onClick={props.onClose} className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[scale,background-color] duration-150 ease-out active:scale-90 pointer-fine:hover:bg-hover">
+        <button type="button" aria-label="Close Buddy" title="Close" onClick={props.onClose} className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[scale,background-color] duration-150 ease-out active:scale-90 pointer-fine:hover:bg-hover">
           <X aria-hidden className="size-4" />
         </button>
       </div>
@@ -188,7 +194,7 @@ export function AssistantPanel(props: PanelProps) {
   return (
     <section
       role="region"
-      aria-label="Assistant"
+      aria-label="Ask Buddy"
       onKeyDown={onKeyDown}
       className="assistant-panel frosted fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-50 flex max-h-[min(34rem,calc(100dvh-6rem))] flex-col overflow-hidden rounded-2xl bg-background/90 shadow-modal backdrop-blur-xl backdrop-saturate-150 md:inset-x-auto md:right-6 md:bottom-6 md:max-h-[min(38rem,calc(100dvh-3rem))] md:w-[23.5rem]"
     >
@@ -199,6 +205,8 @@ export function AssistantPanel(props: PanelProps) {
         data-listening={listening || undefined}
         className={`assistant-header flex h-12 shrink-0 items-center gap-1 border-b pr-2 pl-4 ${listening ? "border-transparent bg-primary text-primary-foreground" : "border-border"}`}
       >
+        {/* One Buddy at a time: with no messages yet the big one waves below. While listening the header is the accent, Buddy's own colour, and the bars say it */}
+        {!listening && messages.length > 0 && <Buddy mood={mood} size={32} className="-ml-1.5 mr-1" />}
         <h2 className="flex min-w-0 flex-1 items-center gap-2.5 truncate text-base font-semibold">
           {listening ? (
             <>
@@ -211,7 +219,7 @@ export function AssistantPanel(props: PanelProps) {
               Listening
             </>
           ) : (
-            "Assistant"
+            "Buddy"
           )}
         </h2>
         {messages.length > 0 && (
@@ -227,7 +235,7 @@ export function AssistantPanel(props: PanelProps) {
         )}
         <button
           type="button"
-          aria-label="Close the assistant"
+          aria-label="Close Buddy"
           title="Close"
           onClick={props.onClose}
           className={`flex size-8 items-center justify-center rounded-full transition-[scale,background-color,color] duration-150 ease-out active:scale-90 ${listening ? "text-primary-foreground/80 pointer-fine:hover:bg-primary-foreground/15 pointer-fine:hover:text-primary-foreground" : "text-muted-foreground pointer-fine:hover:bg-hover pointer-fine:hover:text-foreground"}`}
@@ -239,8 +247,9 @@ export function AssistantPanel(props: PanelProps) {
       <div ref={scroller} aria-live="polite" className="min-h-28 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
         {messages.length === 0 ? (
           <div>
-            <p className="text-lg font-semibold tracking-tight">Tell me about your shifts.</p>
-            <p className="mt-1 text-sm text-muted-foreground">Add one, say you can’t make it, add the hours you worked, or ask me to open something. English, Hinglish or Hindi — however you talk, it answers the same way.</p>
+            <Buddy mood={phase === "thinking" ? "think" : "wave"} size={72} interactive className="-ml-1 mb-2" />
+            <p className="text-lg font-semibold tracking-tight">Hi, I’m Buddy. Tell me about your shifts.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Add one, say you can’t make it, add the hours you worked, or ask me to open something. English, Hinglish or Hindi — however you talk, I answer the same way.</p>
             <ul className="mt-4 flex flex-wrap gap-1.5">
               {EXAMPLES.map((example) => (
                 <li key={example}>

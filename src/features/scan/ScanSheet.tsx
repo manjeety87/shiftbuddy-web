@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { FormError, TextField } from "@/components/ui/Field";
 import { Sheet, type SheetHandle } from "@/components/ui/Sheet";
 import { errorMessage, HttpError } from "@/lib/api";
+import { useSaveKey } from "@/lib/saveKey";
 import { notify } from "@/lib/notify";
 import { extractShiftsFromImage } from "@/lib/ocr";
 import { useUser } from "@/lib/session";
@@ -24,6 +25,7 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
  */
 export function ScanSheet({ onClose }: { onClose: () => void }) {
   const sheet = useRef<SheetHandle>(null);
+  const saveKey = useSaveKey();
   const picker = useRef<HTMLInputElement>(null);
   const user = useUser();
   const { data: jobs } = useMyJobs();
@@ -91,6 +93,7 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
           const range = resolveShiftRange(draft.times);
           return { jobId: draft.jobId as string, startTime: range.startAt.toISOString(), endTime: range.endAt.toISOString(), notes: draft.notes };
         }),
+        saveKey,
       );
       const left = skipped.length ? `${skipped.length} left out — already on your schedule at that time` : undefined;
       if (created.length) notify.success(`Added ${created.length} shift${created.length === 1 ? "" : "s"}`, { description: left });

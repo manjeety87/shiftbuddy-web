@@ -1,6 +1,7 @@
 import type { CreateJobInput, Job, UpdateJobInput } from '../interfaces/job.d';
 import { api } from './api';
 import { createChangeSignal } from './changeSignal';
+import { announcing } from './saveKey';
 import { emitShiftsChanged } from './shiftEvents';
 
 const jobsChanged = createChangeSignal();
@@ -16,9 +17,8 @@ export const getMyJobs = async (): Promise<Job[]> => {
     return data.data;
 };
 
-export const createJob = async (input: CreateJobInput): Promise<Job> => {
-    const { data } = await api.post<{ data: Job }>('/jobs', input);
-    jobsChanged.emit();
+export const createJob = async (input: CreateJobInput, saveKey?: string): Promise<Job> => {
+    const { data } = await announcing(() => api.post<{ data: Job }>('/jobs', input, { saveKey }), jobsChanged.emit);
     return data.data;
 };
 

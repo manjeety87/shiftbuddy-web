@@ -13,6 +13,7 @@ import { LoadError, SkeletonRows } from "@/components/ui/States";
 import { errorMessage } from "@/lib/api";
 import { showAlert } from "@/lib/dialog";
 import { jobName } from "@/lib/jobLabels";
+import { useSaveKey } from "@/lib/saveKey";
 import { notify } from "@/lib/notify";
 import { getShiftById } from "@/lib/shifts";
 import { defaultShiftTimes, formatDuration, resolveShiftRange, toShiftTimes, type ShiftTimes } from "@/lib/shiftTime";
@@ -45,6 +46,7 @@ const snapshot = (jobId: string | null, times: ShiftTimes, breakMinutes: number)
  */
 export function TimeEntrySheet({ entryId, shiftId, jobId: startJobId, onClose }: { entryId?: string; shiftId?: string; jobId?: string; onClose: () => void }) {
   const sheet = useRef<SheetHandle>(null);
+  const saveKey = useSaveKey();
   const isNew = !entryId;
   const { data: jobs } = useMyJobs();
   const [entry, setEntry] = useState<TimeEntry | null>(null);
@@ -140,7 +142,7 @@ export function TimeEntrySheet({ entryId, shiftId, jobId: startJobId, onClose }:
     const body = { clockIn: range.startAt.toISOString(), clockOut: range.endAt.toISOString(), breakMinutes };
     try {
       if (entryId) await updateTimeEntry(entryId, body);
-      else await createTimeEntry(shiftId ? { shiftId, ...body } : { jobId, ...body });
+      else await createTimeEntry(shiftId ? { shiftId, ...body } : { jobId, ...body }, saveKey);
       sheet.current?.dismiss();
     } catch (failure) {
       setError(errorMessage(failure, isNew ? "Couldn’t add these hours." : "Couldn’t save these hours."));

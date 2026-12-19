@@ -32,8 +32,8 @@ export const CALENDAR_FEATURES: FeatureInfo[] = [
 export const ASSISTANT_FEATURES: FeatureInfo[] = [
     {
         key: 'rememberChats',
-        title: 'Remember assistant chats',
-        detail: 'Carry on where you stopped, on the web and your phone, and let the assistant keep short notes (like “INC = International Clothiers”) so you don’t repeat yourself. Kept 30 days after your last message; switching this off deletes them.',
+        title: 'Remember chats with Buddy',
+        detail: 'Carry on where you stopped, on the web and your phone, and let Buddy keep short notes (like “INC = International Clothiers”) so you don’t repeat yourself. Kept 30 days after your last message; switching this off deletes them.',
     },
 ];
 

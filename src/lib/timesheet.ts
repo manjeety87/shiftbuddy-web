@@ -2,6 +2,7 @@ import type { Job, PayFrequency } from '../interfaces/job.d';
 import { api } from './api';
 import { createChangeSignal } from './changeSignal';
 import { deviceTimeZone } from './dateUtils';
+import { announcing } from './saveKey';
 
 // Hours actually worked. The backend keeps the clock, works out pay periods,
 // breaks and totals; this file calls it and tells screens when something changed.
@@ -50,9 +51,8 @@ export const clockIn = async (shiftId: string): Promise<TimeEntry> => {
 };
 
 /** Hours typed in afterwards — for a scheduled shift (`shiftId`) or for work that wasn't scheduled (`jobId`). Without `breakMinutes` the usual break is assumed. */
-export const createTimeEntry = async (entry: ({ jobId: string } | { shiftId: string }) & { clockIn: string; clockOut: string; breakMinutes?: number }): Promise<TimeEntry> => {
-    const { data } = await api.post<{ data: TimeEntry }>('/timesheet', entry);
-    timesheetChanged.emit();
+export const createTimeEntry = async (entry: ({ jobId: string } | { shiftId: string }) & { clockIn: string; clockOut: string; breakMinutes?: number }, saveKey?: string): Promise<TimeEntry> => {
+    const { data } = await announcing(() => api.post<{ data: TimeEntry }>('/timesheet', entry, { saveKey }), timesheetChanged.emit);
     return data.data;
 };
 

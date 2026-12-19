@@ -7,6 +7,7 @@ import { Sheet, type SheetHandle } from "@/components/ui/Sheet";
 import { LoadError, SkeletonRows } from "@/components/ui/States";
 import { errorMessage } from "@/lib/api";
 import { addDays, startOfDay, toDateInput } from "@/lib/inputs";
+import { useSaveKey } from "@/lib/saveKey";
 import { notify } from "@/lib/notify";
 import { copyShifts, getShiftById, type BulkCreateResult } from "@/lib/shifts";
 import { useFetch } from "@/lib/useFetch";
@@ -36,6 +37,7 @@ export const announceCopy = ({ created, skipped }: BulkCreateResult) => {
  */
 export function CopySheet({ shiftIds, onClose }: { shiftIds: string[]; onClose: () => void }) {
   const sheet = useRef<SheetHandle>(null);
+  const saveKey = useSaveKey();
   const { data: shifts, error: loadError, retry } = useFetch(
     async () => (await Promise.all(shiftIds.map(getShiftById))).sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime)),
     [shiftIds.join(",")],
@@ -58,7 +60,7 @@ export function CopySheet({ shiftIds, onClose }: { shiftIds: string[]; onClose: 
     setBusy(true);
     setError(null);
     try {
-      announceCopy(await copyShifts({ shiftIds, targetDates: [...picked].sort() }));
+      announceCopy(await copyShifts({ shiftIds, targetDates: [...picked].sort() }, saveKey));
       sheet.current?.dismiss();
     } catch (failure) {
       setError(errorMessage(failure, shiftIds.length === 1 ? "Couldn’t copy this shift." : "Couldn’t copy these shifts."));
