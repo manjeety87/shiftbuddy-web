@@ -108,13 +108,13 @@ export function Sheet({ title, onClose, ref, isDirty = false, busy = false, stop
         event.preventDefault();
         requestClose();
       }}
-      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent backdrop:bg-transparent"
+      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-clip bg-transparent backdrop:bg-transparent"
     >
       {/* Dim to focus: this is a task, the page waits */}
       <div aria-hidden onClick={requestClose} className={`absolute inset-0 bg-black/35 transition-opacity ease-out ${shown ? "opacity-100 duration-300" : "opacity-0 duration-200"}`} />
       <div className="pointer-events-none absolute inset-0 flex items-end justify-center md:items-center md:p-6">
         <div
-          className={`modal-panel pointer-events-auto flex max-h-[calc(100dvh-2.5rem)] min-h-[50dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-background shadow-modal md:max-h-[min(47rem,100%)] md:min-h-0 md:rounded-2xl ${
+          className={`modal-panel pointer-events-auto flex max-h-[calc(100dvh-2.5rem)] min-h-[50dvh] w-full flex-col overflow-clip rounded-t-2xl bg-background shadow-modal md:max-h-[min(47rem,100%)] md:min-h-0 md:rounded-2xl ${
             wide ? "md:w-[min(52rem,100%)]" : "md:w-[min(33rem,100%)]"
           } ${shown ? "modal-panel-shown" : ""}`}
         >

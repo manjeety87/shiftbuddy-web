@@ -1,0 +1,14 @@
+#!/bin/sh
+# Nothing reaches staging or main untested (Mann, 2026-12-19): every check runs first,
+# and a failure stops the push. Pushes to dev or other branches go straight through.
+# Turned on per clone with: git config core.hooksPath .githooks
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/staging|refs/heads/main)
+      echo "pre-push: $remote_ref needs every check to pass first (npm run verify, about 10 minutes)"
+      npm run verify || { echo "pre-push: a check failed, so nothing was pushed to $remote_ref" >&2; exit 1; }
+      exit 0
+      ;;
+  esac
+done
+exit 0

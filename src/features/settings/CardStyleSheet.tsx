@@ -1,5 +1,6 @@
 "use client";
 
+import { scrollWithin } from "@/lib/scrollWithin";
 import { Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { sampleView } from "@/features/home/nextShift/model";
@@ -32,7 +33,7 @@ export function CardStyleSheet({ onClose }: { onClose: () => void }) {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     for (const box of [chips.current, list.current]) {
-      box?.querySelector<HTMLElement>(`[data-style="${picked}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+      scrollWithin(box, box?.querySelector<HTMLElement>(`[data-style="${picked}"]`));
     }
   }, [picked]);
 

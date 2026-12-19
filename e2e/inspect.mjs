@@ -26,6 +26,9 @@ export const inspect = () => {
 
     if ((box.right > width + 1 || box.left < -1) && !hasClippingParent(el, "overflowX")) found.push(`hangs off the side (${Math.round(box.left)}…${Math.round(box.right)}): ${name(el)}`);
 
+    // Scrolled sideways though no one can scroll it (scrollIntoView does this to every box around): the content slid off (2026-12-19)
+    if (el.scrollLeft > 0 && !["auto", "scroll"].includes(style.overflowX)) found.push(`slid sideways by ${el.scrollLeft}px, and can't be scrolled back: ${name(el)}`);
+
     if (el.matches("input, textarea, select")) continue; // a long typed value scrolls inside its field
     const cutsX = ["hidden", "clip"].includes(style.overflowX) && el.scrollWidth > el.clientWidth + 1;
     const meantToTruncate = style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none";
@@ -37,6 +40,9 @@ export const inspect = () => {
   const dialog = document.querySelector("dialog[open]");
   if (dialog) {
     const box = dialog.getBoundingClientRect();
+    if (dialog.scrollLeft > 0) found.push(`the panel slid sideways by ${dialog.scrollLeft}px`);
+    const panel = dialog.querySelector(".modal-panel")?.getBoundingClientRect();
+    if (panel && (panel.left < -1 || panel.right > width + 1)) found.push(`the panel is off the side (${Math.round(panel.left)}…${Math.round(panel.right)} in ${width}px)`);
     if (box.top < -1 || box.bottom > height + 1 || box.left < -1 || box.right > width + 1) found.push(`the panel does not fit the window (${Math.round(box.left)},${Math.round(box.top)} → ${Math.round(box.right)},${Math.round(box.bottom)} in ${width}×${height})`);
     for (const button of dialog.querySelectorAll("footer button, header button")) {
       const b = button.getBoundingClientRect();

@@ -114,6 +114,29 @@ try {
   check("a phone gets the names as chips", (await chips.count()) === 21);
   const problems = [...(await mobile.evaluate(inspect))];
   check("the picker fits a 375×667 phone", problems.length === 0, problems.join(" | "));
+
+  // Every chip, first to last, then a swipe past the end: the panel never slides (Mann's phone, 2026-12-19)
+  {
+    const strip = sheet.locator("[role=radiogroup]:visible").first().locator("label");
+    const total = await strip.count();
+    const slid = [];
+    for (let i = 0; i < total; i++) {
+      await strip.nth(i).tap();
+      await mobile.waitForTimeout(350); // the chip row's smooth scroll
+      const found = await mobile.evaluate(inspect);
+      if (found.length) slid.push(`chip ${i + 1}: ${found[0]}`);
+    }
+    await mobile.evaluate(() => {
+      const target = document.querySelector("dialog[open] [inert]").parentElement // the preview, as above;
+      const touch = (x) => new Touch({ identifier: 1, target, clientX: x, clientY: 300 });
+      target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(300)], changedTouches: [touch(300)] }));
+      target.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(120)] }));
+    });
+    await mobile.waitForTimeout(350);
+    const wrapped = await mobile.evaluate(inspect);
+    if (wrapped.length) slid.push(`swipe past the last: ${wrapped[0]}`);
+    check(`the card picker on a phone: tapping all ${total} chips and swiping past the last, the panel stays put`, slid.length === 0, slid.slice(0, 3).join(" | "));
+  }
   const before = await sheet.getByText(/ of 21$/).textContent();
   // A sideways swipe on the preview, as a thumb makes it
   await mobile.evaluate(() => {

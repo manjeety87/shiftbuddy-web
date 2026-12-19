@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "node e2e/smoke.mjs && node e2e/features.mjs && node e2e/layout.mjs && node e2e/phone.mjs && node e2e/assistant.mjs && node e2e/customize.mjs && node e2e/buddy.mjs && node e2e/closing.mjs"
+    "test:e2e": "node e2e/smoke.mjs && node e2e/features.mjs && node e2e/layout.mjs && node e2e/phone.mjs && node e2e/assistant.mjs && node e2e/customize.mjs && node e2e/buddy.mjs && node e2e/closing.mjs",
+    "verify": "sh scripts/verify.sh"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

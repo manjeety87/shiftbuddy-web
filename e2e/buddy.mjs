@@ -226,6 +226,29 @@ try {
   await mobile.waitForTimeout(500);
   const pickerProblems = await mobile.evaluate(inspect);
   check("the Buddy picker fits a 375×667 phone", pickerProblems.length === 0, pickerProblems.join(" | "));
+
+  // Every chip, first to last, then a swipe past the end: the panel never slides (Mann's phone, 2026-12-19)
+  {
+    const strip = mobile.locator("dialog[open]").last().locator("[role=radiogroup]:visible").first().locator("label");
+    const total = await strip.count();
+    const slid = [];
+    for (let i = 0; i < total; i++) {
+      await strip.nth(i).tap();
+      await mobile.waitForTimeout(350); // the chip row's smooth scroll
+      const found = await mobile.evaluate(inspect);
+      if (found.length) slid.push(`chip ${i + 1}: ${found[0]}`);
+    }
+    await mobile.evaluate(() => {
+      const target = [...document.querySelectorAll("dialog[open] .grid")].find((el) => el.getBoundingClientRect().height > 100);
+      const touch = (x) => new Touch({ identifier: 1, target, clientX: x, clientY: 300 });
+      target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(300)], changedTouches: [touch(300)] }));
+      target.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(120)] }));
+    });
+    await mobile.waitForTimeout(350);
+    const wrapped = await mobile.evaluate(inspect);
+    if (wrapped.length) slid.push(`swipe past the last: ${wrapped[0]}`);
+    check(`the Buddy picker on a phone: tapping all ${total} chips and swiping past the last, the panel stays put`, slid.length === 0, slid.slice(0, 3).join(" | "));
+  }
   await shot("buddy-picker-375", mobile);
   await phone.close();
 

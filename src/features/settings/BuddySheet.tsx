@@ -1,5 +1,6 @@
 "use client";
 
+import { scrollWithin } from "@/lib/scrollWithin";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { Buddy, type BuddyMood } from "@/components/Buddy";
@@ -40,7 +41,7 @@ export function BuddySheet({ onClose }: { onClose: () => void }) {
   const chips = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    for (const box of [chips.current, list.current]) box?.querySelector<HTMLElement>(`[data-look="${look}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+    for (const box of [chips.current, list.current]) scrollWithin(box, box?.querySelector<HTMLElement>(`[data-look="${look}"]`));
   }, [look]);
 
   const step = (by: number) => setLook(BUDDY_LOOKS[(index + by + BUDDY_LOOKS.length) % BUDDY_LOOKS.length].id);
