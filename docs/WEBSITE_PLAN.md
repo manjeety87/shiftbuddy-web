@@ -12,13 +12,15 @@ This file is the single source of truth for the website work. The backend half i
 | --- | --- |
 | 0. Decisions | Done (2026-12-14) |
 | 1. Mockup | Done, approved by Mann (2026-12-20) |
-| 2. Foundation (web and backend waitlist) | Waiting for Mann's review (2026-12-20) |
+| 2. Foundation (web and backend waitlist) | Done, approved by Mann (2026-12-20) |
 | 3a. First pages | Not started |
 | 3b. Feature pages | Not started |
 | 4. Launch | Not started |
 | 5. Growth | Not started |
 
 Log, newest first (date, what changed, what is next):
+
+- 2026-12-20: Phase 2 approved and released (web 70c1362, api 143caaa). `MARKETING_OPEN=true` is set in the `shiftbuddy-web` Vercel project only, which builds from `main` like production, so the website is visible on the dev copy while production still redirects. The waitlist table is on `shiftbuddy_dev`; production waits for Mann's migration. Next: Phase 3a, after the Home page's bottom row is redesigned.
 
 - 2026-12-20: Phase 2 built in both repos, not committed. Eight near-empty public pages, the website's own layout, robots, sitemap, page metadata, and `POST /api/waitlist`. Decisions made on the way:
   - **Two outer frames.** `src/app/(marketing)` and `src/app/(product)` (which now holds `(app)` and `(auth)`) each have their own root layout, so the website never loads the app's session code.
