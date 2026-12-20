@@ -20,3 +20,16 @@ export const extractShiftsFromImage = async (image: File, employeeName: string, 
   const { data } = await api.post<{ data: ScanResult }>("/ocr/extract-shifts", formData, { timeout: 75000, signal });
   return data.data;
 };
+
+export interface ScanUsage {
+  limit: number;
+  left: number;
+  /** The person's next midnight */
+  resetsAt: string;
+}
+
+/** Scans left today, or null when the backend isn't counting them. */
+export const getScanUsage = async (): Promise<ScanUsage | null> => {
+  const { data } = await api.get<{ data: ScanUsage | null }>("/ocr/usage", { params: { timeZone: deviceTimeZone() } });
+  return data.data;
+};

@@ -5,6 +5,7 @@
 // 2. Add Anyway adds it; scanning the same schedule again adds nothing and asks nothing.
 // 3. Leave Out adds only the others.
 // 4. Read by the quick reader: the panel says to check for missing shifts.
+// 5. The panel says how many scans are left today; with none left it can't be pressed.
 // The photo's answer is made up here (no Gemini call); the saving is the real backend.
 // One @test.local account, deleted after. SHOTS=<folder> saves pictures.
 import { chromium } from "playwright";
@@ -110,6 +111,34 @@ try {
     const days = (await api("get", "/shifts")).map((shift) => shift.startTime);
     check("Leave Out: only the free one is added", days.length === 4 && days.includes(at(16, 9)) && !days.includes(at(14, 10)), days.join(" "));
   }
+
+  // 5. Scans left today: the real count first, then made-up ones
+  const openScan = async () => {
+    await page.goto(`${BASE}/shifts`);
+    await page.getByRole("button", { name: /^Scan/ }).filter({ visible: true }).first().click();
+    await sheet().locator("input[type=file]").setInputFiles({ name: "schedule.png", mimeType: "image/png", buffer: png });
+  };
+  await openScan();
+  check("a new person has 20 of 20 scans left", await sheet().getByText("20 of 20 scans left today").waitFor().then(() => true, () => false));
+  let left = 15;
+  await page.route("**/api/ocr/usage*", (route) => route.fulfill({ json: { success: true, data: { limit: 20, left, resetsAt: at(1, 0) } } }));
+  await openScan();
+  await sheet().getByText("15 of 20 scans left today").waitFor();
+  check("some left: Read Shifts can be pressed", await sheet().getByRole("button", { name: "Read Shifts" }).isEnabled());
+  await shot("scan-left");
+  left = 0;
+  await openScan();
+  await sheet().getByText(/used all 20 scans for today/).waitFor();
+  check("none left: the button says so and is off", await sheet().getByRole("button", { name: "No Scans Left Today" }).isDisabled());
+  await page.setViewportSize({ width: 390, height: 780 });
+  await shot("scan-none-left-phone");
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.unroute("**/api/ocr/usage*");
+  await page.route("**/api/ocr/usage*", (route) => route.fulfill({ status: 404, json: { success: false, message: "Not found" } }));
+  await openScan();
+  await page.waitForTimeout(500);
+  check("an older backend: no count, and scanning still works", (await sheet().getByText(/left today/).count()) === 0 && (await sheet().getByRole("button", { name: "Read Shifts" }).isEnabled()));
+  await page.unroute("**/api/ocr/usage*");
 
   // Apps that don't ask (the phone app, Undo) keep what they had
   const before = await count();

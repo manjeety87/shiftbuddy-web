@@ -10,11 +10,12 @@ import { errorMessage, HttpError } from "@/lib/api";
 import { askAboutClashes, getBulkClashes } from "@/lib/conflicts";
 import { useSaveKey } from "@/lib/saveKey";
 import { notify } from "@/lib/notify";
-import { extractShiftsFromImage } from "@/lib/ocr";
+import { extractShiftsFromImage, getScanUsage } from "@/lib/ocr";
 import { useUser } from "@/lib/session";
 import { openSheet } from "@/lib/sheets";
 import { createShiftsBulk } from "@/lib/shifts";
 import { formatDuration, resolveShiftRange, toShiftTimes } from "@/lib/shiftTime";
+import { useFetch } from "@/lib/useFetch";
 import { useMyJobs } from "@/lib/useMyJobs";
 import { ReviewTable, type Draft } from "./ReviewTable";
 
@@ -30,6 +31,9 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
   const picker = useRef<HTMLInputElement>(null);
   const user = useUser();
   const { data: jobs } = useMyJobs();
+  // Only information: when it can't be loaded nothing is shown, and the backend still has the last word
+  const { data: usage, refetch: countAgain } = useFetch(getScanUsage);
+  const noneLeft = usage?.left === 0;
   const [name, setName] = useState(user.name);
   const [image, setImage] = useState<File | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
@@ -81,6 +85,7 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
     } finally {
       if (reading.current === controller) reading.current = null;
       setBusy(null);
+      if (!controller.signal.aborted) countAgain();
     }
   };
 
@@ -126,7 +131,7 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
         busy === "read"
           ? {
               title: "Stop reading this schedule?",
-              message: "It’s still being read. If you close now, nothing is saved and you’ll need to scan the photo again.",
+              message: "It’s still being read. If you close now, nothing is saved, and it still counts as one of today’s scans.",
               stopLabel: "Stop and Close",
               onStop: () => reading.current?.abort(),
             }
@@ -136,7 +141,7 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
       action={
         drafts
           ? { label: drafts.length === 0 ? "No shifts left" : missingJob ? "Choose a job for every shift" : `Add ${drafts.length} Shift${drafts.length === 1 ? "" : "s"}`, onClick: save, busy: busy === "save", disabled: drafts.length === 0 || missingJob }
-          : { label: busy === "read" ? "Reading the schedule…" : readMiss === "failed" ? "Try Again" : "Read Shifts", onClick: read, busy: busy === "read", disabled: !image || name.trim().length < 2 }
+          : { label: busy === "read" ? "Reading the schedule…" : noneLeft ? "No Scans Left Today" : readMiss === "failed" ? "Try Again" : "Read Shifts", onClick: read, busy: busy === "read", disabled: !image || name.trim().length < 2 || noneLeft }
       }
     >
       {readMiss && error && !drafts ? (
@@ -181,6 +186,17 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
 
           <TextField label="Your name on the schedule" value={name} onChange={(event) => setName(event.target.value)} hint="Only this person’s shifts are read from the image." />
 
+          {usage && (
+            <p role="status" className="text-sm text-pretty text-muted-foreground tabular-nums">
+              {noneLeft ? (
+                <>
+                  <span className="font-medium text-foreground">You’ve used all {usage.limit} scans for today.</span> You get {usage.limit} more at midnight. You can still add shifts yourself with New Shift.
+                </>
+              ) : (
+                `${usage.left} of ${usage.limit} scans left today`
+              )}
+            </p>
+          )}
         </>
       ) : (
         <>
