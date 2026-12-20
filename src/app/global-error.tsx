@@ -44,6 +44,8 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
           <p>It’s on our side, and we’ve been told. Your shifts are safe — try again, or reload the page.</p>
           <div className="row">
             <button type="button" onClick={() => retry()}>Try again</button>
+            {/* A plain link on purpose: the app is broken here, so leave by loading the page anew */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/home">Back to Home</a>
           </div>
         </main>

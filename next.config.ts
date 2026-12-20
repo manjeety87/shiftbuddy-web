@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { siteState } from "./src/lib/site";
 
 // The browser only ever talks to this site; `/api/*` is forwarded to the backend.
 // That keeps the refresh cookie first-party (browsers block third-party cookies).
@@ -25,6 +26,10 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  // Anywhere but the live site (the dev copy, previews), and until it opens: not for search engines
+  async headers() {
+    return siteState(process.env).indexable ? [] : [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] }];
   },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/api/:path*` }];

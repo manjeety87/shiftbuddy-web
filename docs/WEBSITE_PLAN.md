@@ -11,8 +11,8 @@ This file is the single source of truth for the website work. The backend half i
 | Phase | Status |
 | --- | --- |
 | 0. Decisions | Done (2026-12-14) |
-| 1. Mockup | Waiting for Mann's review (2026-12-19) |
-| 2. Foundation (web and backend waitlist) | Not started |
+| 1. Mockup | Done, approved by Mann (2026-12-20) |
+| 2. Foundation (web and backend waitlist) | Waiting for Mann's review (2026-12-20) |
 | 3a. First pages | Not started |
 | 3b. Feature pages | Not started |
 | 4. Launch | Not started |
@@ -20,6 +20,13 @@ This file is the single source of truth for the website work. The backend half i
 
 Log, newest first (date, what changed, what is next):
 
+- 2026-12-20: Phase 2 built in both repos, not committed. Eight near-empty public pages, the website's own layout, robots, sitemap, page metadata, and `POST /api/waitlist`. Decisions made on the way:
+  - **Two outer frames.** `src/app/(marketing)` and `src/app/(product)` (which now holds `(app)` and `(auth)`) each have their own root layout, so the website never loads the app's session code.
+  - **A switch.** `MARKETING_OPEN=true` shows the website. Without it every public address goes to the app as before, so unfinished pages can ship. Set it on the dev copy to look; leave it unset on production until launch.
+  - **Search engines** are let in only where `MARKETING_OPEN` and `NEXT_PUBLIC_SITE_URL` are both set. A page also needs a `ready` date in `src/lib/site.ts`, set by hand when its content is finished, to lose its noindex and join the sitemap.
+  - `robots.txt` closes only `/api/` (section 5, point 5), and Get started doesn't wake the backend (section 5, point 6).
+  - The waitlist allows 60 sign-ups an hour per counter, not 5: behind the web app's proxy one counter may stand for many visitors.
+  - Next: Mann reviews, then Phase 3a (the real content, the waitlist form, share images).
 - 2026-12-19: scanner problems 5.15 and 5.16 fixed on dev. The mockup now says a clashing shift is asked about, not left out, with new review pictures. Gemini's free tier is 20 requests a day per model, so billing is needed before the site brings people in. Next: Mann reviews the look, then Phase 2.
 - 2026-12-19: Phase 1 mockup built: home and schedule scanner, light and dark, with real app screens of a sample week (`docs/design/website/`). Two pages in one file, since the private preview link supports that for certain. Research changed the pitch:
   - Many App Store apps now scan a schedule photo (SnapShift, ShiftSnap, Shift to Calendar, PicSche), so home leads with all your jobs together: clashes, leave times, pay. Scanning is one of three proofs.
@@ -41,7 +48,7 @@ Not scheduled. Move an item into a phase only when the owner decides.
 - Next.js 16 (`^16.4.3`), React 19, Tailwind 4. `AGENTS.md` warns that this Next.js has breaking changes: read the matching guide in `node_modules/next/dist/docs/` before writing code. Do not edit `AGENTS.md`; `next dev` rewrites it.
 - App routes live in the `(app)` route group: `/home`, `/calendar`, `/jobs`, `/shifts`, `/timesheet`, `/settings`, `/sharing`, `/admin`. Auth routes live in `(auth)`: `/login`, `/register`, `/forgot-password`. API routes are in `src/app/api`.
 - There is no `/app` URL prefix and no `/signup`; sign-up is `/register`. Do not rename app URLs for SEO.
-- `src/app/page.tsx` currently redirects `/` to `/home`. Its comment says the landing page will live there.
+- `/` is the landing page, `src/app/(marketing)/page.tsx` (until Phase 2 it redirected to `/home`).
 - `src/proxy.ts` (Next's former middleware) sends every signed-out visitor on a non-auth page to `/login`, and signed-in visitors off the auth pages to `/home`. Public marketing pages must be added to an allow-list there, or visitors will be redirected away. Its matcher already skips any path with a file extension, so `robots.txt`, `sitemap.xml` and images pass through.
 - The backend is on the Render free tier and sleeps (about 50 seconds to wake). Marketing pages must never call it. The app already has a wake-up banner and warm-up logic; reuse it, do not rebuild it.
 - Tests: `npm run test:e2e` runs the Playwright scripts in `e2e/`.
@@ -102,12 +109,12 @@ Do not show: user counts, testimonials, ratings, awards; store badges; team or m
 
 ## 5. How the site and the app connect (adapted to this repo)
 
-1. Add a `(marketing)` route group with its own layout (header, footer). Replace the redirect in `src/app/page.tsx` with the real home page.
-2. In `src/proxy.ts`, add a public-path allow-list (`/`, `/features`, `/pricing`, `/faq`, `/privacy`, `/terms`, `/contact`, `/teams` and their children) that skips the sign-in redirect. Keep the existing rule that a signed-in visitor opening `/` goes to `/home`.
+1. Add a `(marketing)` route group with its own layout (header, footer). Replace the redirect in `src/app/page.tsx` with the real home page. (Done in Phase 2; the app's groups moved into `(product)`, each side with its own root layout.)
+2. In `src/proxy.ts`, add a public-path allow-list (`/`, `/features`, `/pricing`, `/faq`, `/privacy`, `/terms`, `/contact`, `/teams` and their children) that skips the sign-in redirect. (The rules are in `src/lib/routeAccess.ts`, and apply only while `MARKETING_OPEN` is on.) Keep the existing rule that a signed-in visitor opening `/` goes to `/home`.
 3. Marketing pages are static: no calls to the backend, and no `cookies()` or `headers()` reads in their code, which would make them dynamic. Check the route table printed by `next build`: they must show as static.
 4. The header always shows Log in and Get started. The proxy redirect already handles signed-in visitors, so the header needs no session check.
-5. Keep app URLs as they are. Set `robots: { index: false, follow: false }` in the metadata of the `(app)` and `(auth)` layouts. `robots.txt` disallows the app paths and `/api/`; the auth pages stay crawlable so their noindex is seen.
-6. The Get started button can send a warm-up request to the backend health endpoint on hover or tap, using the existing warm-up helper, to hide part of the wake-up delay.
+5. Keep app URLs as they are. `robots: { index: false, follow: false }` is in the `(product)` layout, which covers the app and the sign-in pages. `robots.txt` disallows only `/api/`: a crawler that may not open a page never sees its noindex, and the app's pages send visitors to `/login` anyway.
+6. Get started sends no warm-up request: the website makes no backend calls except the waitlist. The sign-up page wakes the server as soon as it opens.
 7. Share colours, fonts, logo and theme tokens with the app.
 8. If the app ever moves to an `app.` subdomain, public URLs stay the same. Only cookie and login settings change.
 
@@ -131,13 +138,13 @@ Calm, fast sibling of the app: light by default, dark mode follows the system, o
 | --- | --- |
 | Rendering | Every marketing page is static HTML built at deploy time |
 | sitemap.xml | `src/app/sitemap.ts`; only live, indexable, canonical pages; real `lastModified` dates changed by hand when a page's content really changes; no priority or changefreq (Google ignores them) |
-| robots.txt | `src/app/robots.ts`; allow the public site; disallow the app paths and `/api/`; include the Sitemap line; check the live file after every deploy |
+| robots.txt | `src/app/robots.ts`; allow everything except `/api/` (section 5, point 5); include the Sitemap line once there is a domain; check the live file after every deploy |
 | Canonical and host | One canonical URL per page; one host (www or bare) with a redirect for the other; HTTPS only |
 | Metadata | Unique title and description per page (description under about 160 characters); one H1 per page; `lang="en-CA"` |
 | Social previews | Open Graph and Twitter card tags with a 1200 by 630 image per page |
 | Structured data | Organization, WebSite and BreadcrumbList now |
 | Not now | FAQPage markup (Google removed FAQ rich results on May 7, 2026). SoftwareApplication markup needs a rating or review, so add it only when real reviews exist |
-| Preview builds | Vercel preview and staging URLs must be noindex |
+| Preview builds | Vercel preview and staging URLs must be noindex: `next.config.ts` sends `X-Robots-Tag: noindex` wherever the site isn't open with a domain |
 | Domain | Custom domain, verified in Google Search Console; submit the sitemap; also Bing Webmaster Tools |
 | Optional | `llms.txt` listing key pages (no evidence it affects Google ranking); Vercel Web Analytics and Speed Insights |
 
@@ -164,7 +171,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [{
       userAgent: '*',
       allow: '/',
-      disallow: ['/home', '/calendar', '/jobs', '/shifts', '/timesheet', '/settings', '/sharing', '/admin', '/api/'],
+      disallow: '/api/',
     }],
     sitemap: 'https://YOUR-DOMAIN/sitemap.xml',
   }
@@ -234,7 +241,6 @@ Rules:
 1. Marketing pages stay static. The only API call from them is the waitlist submit, and only when the visitor presses the button.
 2. Never run a production migration from Claude Code. The owner runs `npx prisma migrate deploy` with the direct database URL himself.
 3. Changing the domain signs everyone out once, because the refresh cookie belongs to the old address. Do it before real users arrive.
-4. The API repo has uncommitted session-grace work; keep website commits separate from it.
 
 ## 12. Sources
 

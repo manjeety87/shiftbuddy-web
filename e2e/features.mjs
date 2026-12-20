@@ -157,6 +157,8 @@ try {
     // Custom opens the wheel; the choice only changes once Set saves it, so this is a click, not a check
     await ui.getByRole("radio", { name: "Custom" }).click({ force: true });
     const wheel = sheet().getByRole("spinbutton", { name: "Minutes early" });
+    // It scrolls to its starting value a frame after opening; a key before that would be undone
+    await page.waitForFunction(() => document.querySelector("[role=spinbutton]")?.scrollTop > 0);
     await wheel.focus();
     for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
     await page.waitForFunction(() => document.querySelector('[role=spinbutton]')?.getAttribute("aria-valuenow") === "13");

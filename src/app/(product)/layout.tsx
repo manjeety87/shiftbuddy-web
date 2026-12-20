@@ -1,20 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import { Providers } from "@/components/Providers";
+import { inter } from "@/lib/fonts";
 import { DEFAULT_THEME, THEME_BOOT_SCRIPT } from "@/lib/themes";
-import "./globals.css";
-
-// Only for devices without a system UI face of their own; the optical-size axis
-// gives large titles their display cut
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  axes: ["opsz"],
-});
+import "../globals.css";
 
 export const metadata: Metadata = {
   title: { default: "ShiftBuddy", template: "%s · ShiftBuddy" },
   description: "Every shift from every job in one place.",
+  // The app and its sign-in pages are never search results; the website is (src/app/(marketing))
+  robots: { index: false, follow: false },
 };
 
 // `cover` lets the bottom tab bar sit above the phone's home indicator

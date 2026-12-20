@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { redirectFor } from "@/lib/routeAccess";
 import { SIGNED_IN_COOKIE } from "@/lib/sessionMarker";
+import { siteState } from "@/lib/site";
 
 // Runs before a page renders. A visitor who isn't signed in never gets the app's
 // pages (they go to /login), and a signed-in one never sees the login pages again.
@@ -9,15 +11,15 @@ import { SIGNED_IN_COOKIE } from "@/lib/sessionMarker";
 //   1. here: redirect before anything renders;
 //   2. `AppShell`: the real session (a token refresh) must succeed, or it sends you out;
 //   3. the backend: every data route verifies the access token and scopes by user.
-const AUTH_PAGES = ["/login", "/register", "/forgot-password"];
-
+//
+// The public website (`lib/site.ts`) is open to everyone once MARKETING_OPEN is on.
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  const isSignedIn = request.cookies.has(SIGNED_IN_COOKIE);
-  const isAuthPage = AUTH_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`));
-
-  if (isAuthPage) return isSignedIn ? NextResponse.redirect(new URL("/home", request.url)) : NextResponse.next();
-  return isSignedIn ? NextResponse.next() : NextResponse.redirect(new URL("/login", request.url));
+  const to = redirectFor({
+    pathname: request.nextUrl.pathname,
+    isSignedIn: request.cookies.has(SIGNED_IN_COOKIE),
+    siteOpen: siteState(process.env).open,
+  });
+  return to ? NextResponse.redirect(new URL(to, request.url)) : NextResponse.next();
 }
 
 export const config = {

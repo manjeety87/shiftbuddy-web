@@ -84,3 +84,6 @@ export const THEME_BOOT_SCRIPT = `(function(){try{var d=document.documentElement
 )}){t=${JSON.stringify(DEFAULT_THEME)};m=m||"dark"}if(${JSON.stringify(THEMES.map((theme) => theme.name))}.indexOf(t)>-1||(t===${JSON.stringify(CUSTOM_THEME)}&&ok))d.setAttribute("data-theme",t);if(m!=="light"&&m!=="dark")m=matchMedia(${JSON.stringify(
   DARK_QUERY,
 )}).matches?"dark":"light";d.setAttribute("data-mode",m);var z=s.getItem(${JSON.stringify(TEXT_SIZE_STORAGE_KEY)});if(z==="small"||z==="large")d.setAttribute("data-text-size",z)}catch(e){}})()`;
+
+/** The website always wears the default theme and follows the device, whatever was picked in the app. */
+export const SITE_BOOT_SCRIPT = `(function(){var q=matchMedia(${JSON.stringify(DARK_QUERY)}),f=function(){document.documentElement.setAttribute("data-mode",q.matches?"dark":"light")};f();q.addEventListener("change",f)})()`;

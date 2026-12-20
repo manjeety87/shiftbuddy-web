@@ -5,7 +5,7 @@ import { ReportNotFound } from "@/components/ReportNotFound";
 
 export const metadata: Metadata = { title: "Page not found" };
 
-/** An address that leads nowhere: say so, and give the way back. Only a signed-in visitor gets this far — the route guard sends everyone else to log in. */
+/** An address that leads nowhere: say so, and give the way back. The route guard sends signed-out visitors to log in, except under the website's own addresses. */
 export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-start justify-center px-6 py-10">
@@ -15,7 +15,7 @@ export default function NotFound() {
       <h1 className="mt-1 text-3xl font-bold text-balance">This page doesn’t exist</h1>
       <p className="mt-2 text-base text-pretty text-muted-foreground">The link may be old, or the address has a typo. Your shifts are where you left them.</p>
       <Link
-        href="/home"
+        href="/"
         className="mt-7 inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_1px_2px_rgb(0_0_0/0.14)] transition-[scale,background-color] duration-150 ease-out active:scale-[0.97] md:h-8 md:px-3 pointer-fine:hover:bg-primary-hover"
       >
         Back to Home

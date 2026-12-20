@@ -6,6 +6,8 @@
 set -e
 cd "$(dirname "$0")/.."
 PORT=3210
+# The website's pages are checked too; live they stay closed until this is set there
+export MARKETING_OPEN=true
 
 if ! curl -sf -m 5 http://localhost:5001/health > /dev/null; then
   echo "verify: the API isn't answering on localhost:5001. Start ../shiftbuddy-api (npm run dev), then try again." >&2
