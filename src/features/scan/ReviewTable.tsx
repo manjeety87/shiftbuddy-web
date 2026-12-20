@@ -24,7 +24,7 @@ const COLUMNS = "grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_2rem] items-cente
  * Cells look like plain text until pointed at — most rows are right and only
  * need a glance; a row the reader wasn't sure about is tinted and says so.
  */
-export function ReviewTable({ drafts, jobs, onChange, onRemove }: { drafts: Draft[]; jobs: Job[] | null; onChange: (key: number, patch: Partial<Draft>) => void; onRemove: (key: number) => void }) {
+export function ReviewTable({ drafts, quickRead = false, jobs, onChange, onRemove }: { drafts: Draft[]; quickRead?: boolean; jobs: Job[] | null; onChange: (key: number, patch: Partial<Draft>) => void; onRemove: (key: number) => void }) {
   return (
     <div className="surface overflow-hidden">
       <div aria-hidden className={`${COLUMNS} hidden h-9 border-b border-border text-xs font-medium text-muted-foreground md:grid [&>span]:px-2.5`}>
@@ -73,7 +73,7 @@ export function ReviewTable({ drafts, jobs, onChange, onRemove }: { drafts: Draf
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 px-5.5 pb-0.5 text-xs text-muted-foreground">
                   {draft.needsReview && (
                     <span className="flex items-center gap-1 font-medium text-foreground">
-                      <TriangleAlert aria-hidden className="size-3.5 text-warning-ink" /> Hard to read — please check this row
+                      <TriangleAlert aria-hidden className="size-3.5 text-warning-ink" /> {quickRead ? "Please check this row" : "Hard to read — please check this row"}
                     </span>
                   )}
                   {range.isOvernight && <span>Ends the next day</span>}

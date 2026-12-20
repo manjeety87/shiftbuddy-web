@@ -1,5 +1,5 @@
 import type { Shift } from '../interfaces/shift.d';
-import { formatDateShort, formatTime } from './dateUtils';
+import { formatDate, formatDateShort, formatTime } from './dateUtils';
 import { api, type HttpError } from './api';
 import { showAlert } from './dialog';
 import type { TravelConflict } from './travelConflicts';
@@ -10,7 +10,7 @@ export interface ShiftConflict {
     second: Shift;
 }
 
-const timeRange = (shift: Shift) => `${formatTime(shift.startTime)} – ${formatTime(shift.endTime)}`;
+const timeRange = (shift: Pick<Shift, 'startTime' | 'endTime'>) => `${formatTime(shift.startTime)} – ${formatTime(shift.endTime)}`;
 
 export const describeShift = (shift: Shift) =>
     `${jobName(shift.job)} · ${formatDateShort(shift.startTime)}, ${timeRange(shift)}`;
@@ -34,6 +34,41 @@ export const confirmOverlap = (conflicts: Shift[]): Promise<boolean> =>
                 { text: 'Save Anyway', onPress: () => resolve(true) },
             ],
             { cancelable: true, onDismiss: () => resolve(false) }
+        );
+    });
+
+type ClashingShift = Pick<Shift, 'startTime' | 'endTime' | 'job'>;
+export interface BulkClash {
+    shift: ClashingShift;
+    conflicts: ClashingShift[];
+}
+
+/** The new shifts that clash with another job, from a bulk save asked to check (`clashes: "ask"`), or null for any other error. */
+export const getBulkClashes = (err: unknown): BulkClash[] | null => {
+    const response = (err as HttpError)?.response;
+    const details = response?.data?.details as { code?: string; clashes?: BulkClash[] } | undefined;
+    return response?.status === 409 && details?.code === 'SHIFT_OVERLAP' ? (details.clashes ?? null) : null;
+};
+
+const MAX_LISTED = 4;
+
+/** Asks what to do with new shifts that clash with another job. Resolves null for "Go Back". */
+export const askAboutClashes = (clashes: BulkClash[]): Promise<'skip' | 'keep' | null> =>
+    new Promise((resolve) => {
+        const list = clashes
+            .slice(0, MAX_LISTED)
+            .map(({ shift, conflicts }) => `• ${formatDate(shift.startTime)}: ${[shift, ...conflicts].map((one) => `${jobName(one.job)} ${timeRange(one)}`).join(' and ')}`);
+        if (clashes.length > MAX_LISTED) list.push(`• and ${clashes.length - MAX_LISTED} more`);
+        const one = clashes.length === 1;
+        showAlert(
+            one ? 'One shift clashes with another' : `${clashes.length} shifts clash with others`,
+            `${list.join('\n')}\n\nYou can’t be in two places at once. Add ${one ? 'it' : 'them'} anyway?`,
+            [
+                { text: 'Go Back', style: 'cancel', onPress: () => resolve(null) },
+                { text: 'Leave Out', onPress: () => resolve('skip') },
+                { text: 'Add Anyway', onPress: () => resolve('keep') },
+            ],
+            { cancelable: true, onDismiss: () => resolve(null) }
         );
     });
 

@@ -2,15 +2,21 @@ import type { ExtractedShift } from "../interfaces/shift.d";
 import { api } from "./api";
 import { deviceTimeZone } from "./dateUtils";
 
+export interface ScanResult {
+  shifts: ExtractedShift[];
+  /** The stronger readers were busy and the quick one read it: a shift may be missing */
+  quickRead?: boolean;
+}
+
 /** Reads the shifts for `employeeName` out of a photo of a schedule. Nothing is saved yet. */
-export const extractShiftsFromImage = async (image: File, employeeName: string, signal?: AbortSignal): Promise<ExtractedShift[]> => {
+export const extractShiftsFromImage = async (image: File, employeeName: string, signal?: AbortSignal): Promise<ScanResult> => {
   const formData = new FormData();
   formData.append("image", image);
   formData.append("employeeName", employeeName);
   // A schedule shows "9:00" with no zone — the backend reads it as this browser's local time
   formData.append("timeZone", deviceTimeZone());
 
-  // Reading a schedule can take a while (the backend retries when the AI model is busy)
-  const { data } = await api.post<{ data: { shifts: ExtractedShift[] } }>("/ocr/extract-shifts", formData, { timeout: 60000, signal });
-  return data.data.shifts;
+  // The backend answers within 45 s of getting the photo (SCAN_LIMITS); the rest is for a slow upload
+  const { data } = await api.post<{ data: ScanResult }>("/ocr/extract-shifts", formData, { timeout: 75000, signal });
+  return data.data;
 };

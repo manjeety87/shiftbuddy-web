@@ -21,9 +21,13 @@ export interface BulkCreateResult {
     skipped: CreateShiftInput[]; // overlapped an existing shift (usually a duplicate)
 }
 
-/** Creates many shifts at once; ones that would overlap an existing shift are skipped. */
-export const createShiftsBulk = async (shifts: CreateShiftInput[], saveKey?: string): Promise<BulkCreateResult> => {
-    const { data } = await announcing(() => api.post<{ data: BulkCreateResult }>('/shifts/bulk', { shifts }, { saveKey }), emitShiftsChanged);
+/**
+ * Creates many shifts at once; ones that would overlap an existing shift are skipped.
+ * `clashes` is for shifts at the same time as another job's: "ask" saves nothing and fails
+ * with the list (getBulkClashes), "keep" adds them. The same job again is always skipped.
+ */
+export const createShiftsBulk = async (shifts: CreateShiftInput[], saveKey?: string, clashes?: 'skip' | 'ask' | 'keep'): Promise<BulkCreateResult> => {
+    const { data } = await announcing(() => api.post<{ data: BulkCreateResult }>('/shifts/bulk', { shifts, clashes }, { saveKey }), emitShiftsChanged);
     return data.data;
 };
 

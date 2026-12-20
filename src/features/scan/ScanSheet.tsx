@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { FormError, TextField } from "@/components/ui/Field";
 import { Sheet, type SheetHandle } from "@/components/ui/Sheet";
 import { errorMessage, HttpError } from "@/lib/api";
+import { askAboutClashes, getBulkClashes } from "@/lib/conflicts";
 import { useSaveKey } from "@/lib/saveKey";
 import { notify } from "@/lib/notify";
 import { extractShiftsFromImage } from "@/lib/ocr";
@@ -32,6 +33,8 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState(user.name);
   const [image, setImage] = useState<File | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
+  // The stronger readers were busy: the quick one can miss a shift, so the panel says so
+  const [quickRead, setQuickRead] = useState(false);
   const [busy, setBusy] = useState<"read" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A read that came back empty or failed gets Buddy's "sorry" instead of a bare red line
@@ -64,7 +67,8 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
     const controller = new AbortController();
     reading.current = controller;
     try {
-      const found = await extractShiftsFromImage(image, name.trim(), controller.signal);
+      const { shifts: found, quickRead: quick = false } = await extractShiftsFromImage(image, name.trim(), controller.signal);
+      setQuickRead(quick);
       if (found.length === 0) {
         setError(`No shifts for “${name.trim()}” in that image. Check the name matches the schedule, or try a clearer photo.`);
         setReadMiss("none");
@@ -88,14 +92,20 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
     setBusy("save");
     setError(null);
     try {
-      const { created, skipped } = await createShiftsBulk(
-        drafts.map((draft) => {
-          const range = resolveShiftRange(draft.times);
-          return { jobId: draft.jobId as string, startTime: range.startAt.toISOString(), endTime: range.endAt.toISOString(), notes: draft.notes };
-        }),
-        saveKey,
-      );
-      const left = skipped.length ? `${skipped.length} left out — already on your schedule at that time` : undefined;
+      const shifts = drafts.map((draft) => {
+        const range = resolveShiftRange(draft.times);
+        return { jobId: draft.jobId as string, startTime: range.startAt.toISOString(), endTime: range.endAt.toISOString(), notes: draft.notes };
+      });
+      // Two jobs at the same time is for the person to decide: nothing is saved until they do
+      let answer: "skip" | "keep" | null = null;
+      const { created, skipped } = await createShiftsBulk(shifts, saveKey, "ask").catch(async (failure) => {
+        const clashes = getBulkClashes(failure);
+        if (!clashes) throw failure;
+        answer = await askAboutClashes(clashes);
+        return answer ? createShiftsBulk(shifts, saveKey, answer) : { created: null, skipped: [] };
+      });
+      if (!created) return setBusy(null); // Go Back: the rows are still here
+      const left = skipped.length ? `${skipped.length} left out${answer === "skip" ? "" : " — already on your schedule at that time"}` : undefined;
       if (created.length) notify.success(`Added ${created.length} shift${created.length === 1 ? "" : "s"}`, { description: left });
       else notify.info("Nothing new to add", { description: left });
       sheet.current?.dismiss();
@@ -178,8 +188,14 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
             <span className="font-semibold text-foreground tabular-nums">
               {drafts.length} shift{drafts.length === 1 ? "" : "s"} · {formatDuration(drafts.reduce((total, draft) => total + resolveShiftRange(draft.times).durationMinutes, 0))}
             </span>{" "}
-            read from the photo. Click anything that’s wrong to change it, then add them. Shifts already on your schedule are left out.
+            read from the photo. Click anything that’s wrong to change it, then add them. Shifts already on your schedule are left out, and you’ll be asked about any that clash with another job.
           </p>
+
+          {quickRead && (
+            <p role="status" className="mb-4 rounded-xl bg-warning/10 px-4 py-3 text-sm text-pretty">
+              The main reader is busy, so a quicker one read this photo. Check every row, and make sure no shift is missing.
+            </p>
+          )}
 
           {jobs?.length === 0 && (
             <div className="mb-4 flex items-center gap-3 surface px-4 py-3.5">
@@ -190,7 +206,7 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
             </div>
           )}
 
-          <ReviewTable drafts={drafts} jobs={jobs} onChange={change} onRemove={(key) => setDrafts((rows) => rows?.filter((row) => row.key !== key) ?? null)} />
+          <ReviewTable drafts={drafts} quickRead={quickRead} jobs={jobs} onChange={change} onRemove={(key) => setDrafts((rows) => rows?.filter((row) => row.key !== key) ?? null)} />
         </>
       )}
     </Sheet>

@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
+    // `next start` and `next dev` drop a forwarded call after 30 s, and reading a photo may take
+    // 45. Live, Vercel forwards instead, and waits 120 s: the same here.
+    proxyTimeout: 120_000,
     // Pages behind login render only in the browser (the session is in memory, AppShell
     // waits for it), so dev-mode validation of every page would only report them as
     // unrendered. Validate just the segments that export `instant`.

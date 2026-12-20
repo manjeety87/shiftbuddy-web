@@ -11,7 +11,7 @@ This file is the single source of truth for the website work. The backend half i
 | Phase | Status |
 | --- | --- |
 | 0. Decisions | Done (2026-12-14) |
-| 1. Mockup | Not started |
+| 1. Mockup | Waiting for Mann's review (2026-12-19) |
 | 2. Foundation (web and backend waitlist) | Not started |
 | 3a. First pages | Not started |
 | 3b. Feature pages | Not started |
@@ -20,6 +20,12 @@ This file is the single source of truth for the website work. The backend half i
 
 Log, newest first (date, what changed, what is next):
 
+- 2026-12-19: scanner problems 5.15 and 5.16 fixed on dev. The mockup now says a clashing shift is asked about, not left out, with new review pictures. Gemini's free tier is 20 requests a day per model, so billing is needed before the site brings people in. Next: Mann reviews the look, then Phase 2.
+- 2026-12-19: Phase 1 mockup built: home and schedule scanner, light and dark, with real app screens of a sample week (`docs/design/website/`). Two pages in one file, since the private preview link supports that for certain. Research changed the pitch:
+  - Many App Store apps now scan a schedule photo (SnapShift, ShiftSnap, Shift to Calendar, PicSche), so home leads with all your jobs together: clashes, leave times, pay. Scanning is one of three proofs.
+  - Text stays on the same side in the proof blocks (NN/g: zigzag layouts scan slower). Short, plain words (Unbounce: grade 5 to 7 converts best; a correlation).
+  - Open before launch: is billing on for the production Gemini key (Google may use and review content sent through unpaid use; needed for `/privacy`); Transitous (leave times) is for non-commercial use only, so charging money needs another provider; the domain; pricing.
+  - Next: Mann reviews the look, then Phase 2.
 - 2026-12-14: plan written, decisions confirmed, both repos got `CLAUDE.md` and plan files. Next: Phase 1, the mockup.
 
 ### Future plans (parking lot)
