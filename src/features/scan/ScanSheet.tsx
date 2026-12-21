@@ -8,6 +8,7 @@ import { FormError, TextField } from "@/components/ui/Field";
 import { Sheet, type SheetHandle } from "@/components/ui/Sheet";
 import { errorMessage, HttpError } from "@/lib/api";
 import { askAboutClashes, getBulkClashes } from "@/lib/conflicts";
+import { emitEmailImportsChanged, setEmailImportStatus } from "@/lib/emailImport";
 import { useSaveKey } from "@/lib/saveKey";
 import { notify } from "@/lib/notify";
 import { extractShiftsFromImage, getScanUsage } from "@/lib/ocr";
@@ -17,7 +18,13 @@ import { createShiftsBulk } from "@/lib/shifts";
 import { formatDuration, resolveShiftRange, toShiftTimes } from "@/lib/shiftTime";
 import { useFetch } from "@/lib/useFetch";
 import { useMyJobs } from "@/lib/useMyJobs";
+import type { Job } from "@/interfaces/job.d";
+import type { ExtractedShift } from "@/interfaces/shift.d";
 import { ReviewTable, type Draft } from "./ReviewTable";
+
+/** Rows to check: the suggested job, or the only one there is */
+const toDrafts = (shifts: ExtractedShift[], jobs: Job[] | null | undefined): Draft[] =>
+  shifts.map((shift, key) => ({ key, jobId: shift.suggestedJobId ?? (jobs?.length === 1 ? jobs[0].id : null), times: toShiftTimes(shift.startTime, shift.endTime), notes: shift.notes, needsReview: shift.needsReview }));
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
@@ -25,7 +32,14 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
  * Photo of a schedule → the shifts in it → check them → save. Nothing is saved
  * until the last step, and every row can be corrected or removed first.
  */
-export function ScanSheet({ onClose }: { onClose: () => void }) {
+/** Shifts read from a forwarded email (Home's "From your email"): the panel opens on its review step */
+export interface FromEmail {
+  importId: string;
+  sender: string;
+  shifts: ExtractedShift[];
+}
+
+export function ScanSheet({ onClose, fromEmail }: { onClose: () => void; fromEmail?: FromEmail }) {
   const sheet = useRef<SheetHandle>(null);
   const saveKey = useSaveKey();
   const picker = useRef<HTMLInputElement>(null);
@@ -36,7 +50,10 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
   const noneLeft = usage?.left === 0;
   const [name, setName] = useState(user.name);
   const [image, setImage] = useState<File | null>(null);
-  const [drafts, setDrafts] = useState<Draft[] | null>(null);
+  const [rawDrafts, setDrafts] = useState<Draft[] | null>(() => (fromEmail ? toDrafts(fromEmail.shifts, jobs) : null));
+  // Jobs can load after the panel opened on an email's rows: a row with no job gets the only one there is
+  const onlyJob = jobs?.length === 1 ? jobs[0].id : null;
+  const drafts = onlyJob ? (rawDrafts?.map((row) => (row.jobId ? row : { ...row, jobId: onlyJob })) ?? null) : rawDrafts;
   // The stronger readers were busy: the quick one can miss a shift, so the panel says so
   const [quickRead, setQuickRead] = useState(false);
   const [busy, setBusy] = useState<"read" | "save" | null>(null);
@@ -77,7 +94,7 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
         setError(`No shifts for “${name.trim()}” in that image. Check the name matches the schedule, or try a clearer photo.`);
         setReadMiss("none");
       }
-      else setDrafts(found.map((shift, key) => ({ key, jobId: shift.suggestedJobId ?? (jobs?.length === 1 ? jobs[0].id : null), times: toShiftTimes(shift.startTime, shift.endTime), notes: shift.notes, needsReview: shift.needsReview })));
+      else setDrafts(toDrafts(found, jobs));
     } catch (failure) {
       if (failure instanceof HttpError && failure.stopped) return; // closed on purpose
       setError(errorMessage(failure, "Couldn’t read that image. Please try again."));
@@ -110,6 +127,8 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
         return answer ? createShiftsBulk(shifts, saveKey, answer) : { created: null, skipped: [] };
       });
       if (!created) return setBusy(null); // Go Back: the rows are still here
+      // The email leaves Home's list; if marking it fails it only shows again, nothing is lost
+      if (fromEmail) await setEmailImportStatus(fromEmail.importId, "ADDED").catch(() => undefined).finally(emitEmailImportsChanged);
       const left = skipped.length ? `${skipped.length} left out${answer === "skip" ? "" : " — already on your schedule at that time"}` : undefined;
       if (created.length) notify.success(`Added ${created.length} shift${created.length === 1 ? "" : "s"}`, { description: left });
       else notify.info("Nothing new to add", { description: left });
@@ -204,7 +223,7 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
             <span className="font-semibold text-foreground tabular-nums">
               {drafts.length} shift{drafts.length === 1 ? "" : "s"} · {formatDuration(drafts.reduce((total, draft) => total + resolveShiftRange(draft.times).durationMinutes, 0))}
             </span>{" "}
-            read from the photo. Click anything that’s wrong to change it, then add them. Shifts already on your schedule are left out, and you’ll be asked about any that clash with another job.
+            read from {fromEmail ? `${fromEmail.sender}’s email` : "the photo"}. Click anything that’s wrong to change it, then add them. Shifts already on your schedule are left out, and you’ll be asked about any that clash with another job.
           </p>
 
           {quickRead && (
@@ -215,7 +234,7 @@ export function ScanSheet({ onClose }: { onClose: () => void }) {
 
           {jobs?.length === 0 && (
             <div className="mb-4 flex items-center gap-3 surface px-4 py-3.5">
-              <p className="flex-1 text-sm text-muted-foreground">Add the job these shifts are for. Your scan stays here.</p>
+              <p className="flex-1 text-sm text-muted-foreground">Add the job these shifts are for. {fromEmail ? "They" : "Your scan"} stay{fromEmail ? "" : "s"} here.</p>
               <Button variant="secondary" size="sm" onClick={() => openSheet({ kind: "job" })}>
                 Add Job
               </Button>

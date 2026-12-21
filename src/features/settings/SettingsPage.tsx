@@ -269,6 +269,11 @@ export function SettingsPage() {
             {features.rememberChats && <AssistantMemory />}
             <GroupLabel>Emails</GroupLabel>
             <FeatureSwitches items={EMAIL_FEATURES} />
+            <Setting label="Shifts from email" help="Forward your work’s schedule emails to ShiftBuddy, and the shifts wait on Home for you to check.">
+              <Button variant="secondary" onClick={() => openSheet({ kind: "emailImport" })}>
+                Set Up…
+              </Button>
+            </Setting>
             <GroupLabel>Help</GroupLabel>
             <Setting label="Getting started guide" help="The setup checklist on Home. Saved on this browser.">
               <Switch label="Show the getting started guide on Home" checked={showGuide} onChange={(checked) => setPreference("gettingStarted", checked ? "shown" : "hidden")} />

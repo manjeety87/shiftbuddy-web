@@ -6,6 +6,7 @@ import { RouteSheet } from "@/features/commute/RouteSheet";
 import { WelcomeSheet } from "@/features/home/WelcomeSheet";
 import { ConflictSheet } from "@/features/conflicts/ConflictSheet";
 import { JobSheet } from "@/features/jobs/JobSheet";
+import { EmailImportSheet } from "@/features/emailImport/EmailImportSheet";
 import { ScanSheet } from "@/features/scan/ScanSheet";
 import { HomeAddressSheet, PasswordSheet, VerifyEmailSheet } from "@/features/settings/AccountSheets";
 import { ArrivalSheet } from "@/features/settings/ArrivalSheet";
@@ -60,7 +61,9 @@ const render = (request: SheetRequest, onClose: () => void) => {
     case "paySummary":
       return <PaySummarySheet onClose={onClose} />;
     case "scan":
-      return <ScanSheet onClose={onClose} />;
+      return <ScanSheet fromEmail={request.fromEmail} onClose={onClose} />;
+    case "emailImport":
+      return <EmailImportSheet onClose={onClose} />;
     case "shared":
       return <SharedSheet ownerId={request.ownerId} ownerName={request.ownerName} date={request.date} onClose={onClose} />;
     case "verifyEmail":

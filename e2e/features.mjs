@@ -345,12 +345,15 @@ try {
   });
 
   await step("home: the week's totals sit above the board and Copy beside it; nothing stretched below (2026-12-20)", async () => {
-    // Next week has one shift of its own, so the copy is offered whatever day the run falls on
+    // The week after next has one shift of its own, so the copy is offered whatever day the run falls on.
+    // Not next week: the copied shift from "copy a shift onto another day" lands up to 15 days
+    // after this week's Sunday, and on some weekdays shared next week's totals (2026-12-20)
     const sunday = new Date(new Date().setHours(0, 0, 0, 0));
-    sunday.setDate(sunday.getDate() - sunday.getDay() + 7);
+    sunday.setDate(sunday.getDate() - sunday.getDay() + 14);
     const day = (offset, hour) => new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + offset, hour).toISOString();
     const shift = await api("post", "/shifts", { jobId: near.id, startTime: day(3, 9), endTime: day(3, 13) });
     await page.goto(`${BASE}/home`);
+    await ui.getByRole("button", { name: "Later" }).first().click();
     await ui.getByRole("button", { name: "Later" }).first().click();
     await ui.getByRole("button", { name: /Boathouse/ }).first().waitFor();
     // The totals are a line beside whose shifts are shown, not a card of their own

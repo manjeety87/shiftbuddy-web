@@ -36,6 +36,8 @@ import { NextShiftCard } from "./nextShift/NextShiftCard";
 import { MonthBoard, PeopleFilter, WeekBoard, type BoardEntry, type BoardPerson } from "./ScheduleBoard";
 import { TodayCard, type PersonToday } from "./TodayCard";
 import { UnloggedHoursCard } from "./UnloggedHoursCard";
+import { EmailImportsCard } from "../emailImport/EmailImportsCard";
+import { getEmailImport, useEmailImportsChanged } from "@/lib/emailImport";
 
 const MINUTE_MS = 60000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -208,6 +210,10 @@ export function HomePage() {
   // Finished shifts nobody clocked ("Add your hours?"). Re-asked when the features change:
   // "Always add my hours" empties it on the backend.
   const unlogged = useFetch(() => (features.timesheet ? getUnloggedShifts().catch(() => []) : Promise.resolve([])), [features.timesheet, features.autoHours]);
+
+  // Schedules forwarded by email, waiting to be checked; none when the feature isn't set up
+  const emailImports = useFetch(() => getEmailImport().then((status) => status.imports).catch(() => []));
+  useEmailImportsChanged(emailImports.refetch);
 
   const jobs = useMyJobs();
   const welcomeSeen = usePreference("welcomeSeen");
@@ -416,8 +422,9 @@ export function HomePage() {
 
       {/* What needs you, as tiles on the same columns as the row under the calendar: a card made
           for a phone stays phone-wide on a big screen, its buttons next to what they act on */}
-      {(!!unlogged.data?.length || issues.length > 0) && (
+      {(!!unlogged.data?.length || issues.length > 0 || !!emailImports.data?.length) && (
         <div className="mb-7 grid grid-cols-1 items-start gap-7 *:mb-0! md:grid-cols-2 md:gap-6 xl:grid-cols-3">
+          {!!emailImports.data?.length && <EmailImportsCard items={emailImports.data} />}
           {!!unlogged.data?.length && <UnloggedHoursCard items={unlogged.data} now={now} />}
           <Issues issues={issues} now={now} />
         </div>
