@@ -103,9 +103,9 @@ function DayHeading({ day, now }: { day: Date; now: number }) {
 }
 
 /** Who is on the calendar. Each name is a switch: press to hide or show that person's shifts. */
-export function PeopleFilter({ people, hidden, onToggle }: { people: BoardPerson[]; hidden: ReadonlySet<string>; onToggle: (id: string) => void }) {
+export function PeopleFilter({ people, hidden, onToggle, className = "mb-3" }: { people: BoardPerson[]; hidden: ReadonlySet<string>; onToggle: (id: string) => void; className?: string }) {
   return (
-    <div role="group" aria-label="Whose shifts are shown" className="mb-3 flex flex-wrap items-center gap-1.5">
+    <div role="group" aria-label="Whose shifts are shown" className={`flex flex-wrap items-center gap-1.5 ${className}`}>
       {people.map((person) => {
         const isShown = !hidden.has(person.id);
         return (

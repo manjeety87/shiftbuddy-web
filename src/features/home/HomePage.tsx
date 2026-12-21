@@ -3,7 +3,7 @@
 import { CalendarPlus, ChevronRight, Plus, Repeat, ScanLine, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PeriodNav } from "@/components/PeriodNav";
-import { PeriodSummary } from "@/components/PeriodSummary";
+import { PeriodTotals } from "@/components/PeriodSummary";
 import { isHappeningNow, ShiftList, ShiftRow } from "@/components/ShiftRow";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -34,7 +34,7 @@ import { useNow } from "@/lib/useNow";
 import { GettingStarted, GettingStartedDone } from "./GettingStarted";
 import { NextShiftCard } from "./nextShift/NextShiftCard";
 import { MonthBoard, PeopleFilter, WeekBoard, type BoardEntry, type BoardPerson } from "./ScheduleBoard";
-import { ComingUpCard, TodayCard, type ComingUp, type PersonToday } from "./TodayCard";
+import { TodayCard, type PersonToday } from "./TodayCard";
 import { UnloggedHoursCard } from "./UnloggedHoursCard";
 
 const MINUTE_MS = 60000;
@@ -54,8 +54,6 @@ const PERSON_COLOURS = ["#557a95", "#b0674a", "#866aa0", "#c29a45"];
 /** How far ahead "next shift" looks for the people who share with you */
 const LOOK_AHEAD_DAYS = 14;
 const RECENT_DAYS = 28;
-/** How many shifts the "Coming up" list names */
-const COMING_UP = 5;
 
 /** Every schedule shared with you, for these days. Someone's being unavailable leaves them out; it never fails the page. */
 const loadSharedSchedules = async (from: Date, to: Date) => {
@@ -341,29 +339,8 @@ export function HomePage() {
         }),
       ].filter((person) => !hidden.has(person.id))
     : [];
-  // After today, everyone together — only worth a list when someone else's shifts are in it
-  const comingUp: ComingUp[] = todayPeople.length
-    ? [
-        ...(hidden.has(ME) ? [] : (upcoming.data ?? []).filter((shift) => !shift.missedReason).map((shift) => ({ key: shift.id, startTime: shift.startTime, endTime: shift.endTime, name: jobName(shift.job), colour: shift.job.color, open: () => openSheet({ kind: "shift", shiftId: shift.id }) }))),
-        ...(nearby.data ?? [])
-          .filter((list) => !hidden.has(list.owner.id))
-          .flatMap((list) => {
-            const owner = list.owner.name.split(" ")[0];
-            return list.shifts.map((shift) => ({
-              key: `${list.owner.id}-${shift.id}`,
-              startTime: shift.startTime,
-              endTime: shift.endTime,
-              name: jobName(shift.job),
-              colour: shift.job.color,
-              owner,
-              open: () => openSheet({ kind: "shared", ownerId: list.owner.id, ownerName: owner, date: new Date(shift.startTime) }),
-            }));
-          }),
-      ]
-        .filter((entry) => Date.parse(entry.startTime) >= todayStart + DAY_MS)
-        .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))
-        .slice(0, COMING_UP)
-    : [];
+  const canCopyWeek = view === "week" && ownWeek.length > 0 && !isPastWeek;
+  const nextWeekLabel = `${shortDate(addDays(weekStart, 7))} – ${shortDate(addDays(weekStart, 13))}`;
   const weekLabel = `${shortDate(weekStart)} – ${shortDate(days[6])}`;
   const isThisWeek = days.some((day) => isSameDay(day, new Date(now)));
   const isThisMonth = monthStart.getFullYear() === new Date(now).getFullYear() && monthStart.getMonth() === new Date(now).getMonth();
@@ -466,12 +443,35 @@ export function HomePage() {
                   onToday={isThisWeek ? undefined : () => setSelected(startOfDay(new Date()))}
                 />
               )}
+              {canCopyWeek && (
+                // Where scheduling apps keep it (Microsoft Shifts, 7shifts, Zoho): beside the week it copies. The sheet shows every shift first
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="shrink-0 max-md:hidden"
+                  icon={<Repeat aria-hidden className="size-3.5" />}
+                  aria-label={`Copy this week’s ${ownWeek.length === 1 ? "shift" : `${ownWeek.length} shifts`} to next week, ${nextWeekLabel}`}
+                  title={`Copy to ${nextWeekLabel}. You’ll see them first, to change or remove any.`}
+                  onClick={() => openSheet({ kind: "copyWeek", shifts: ownWeek, weekStart })}
+                >
+                  <span className="max-lg:hidden">Copy to next week</span>
+                </Button>
+              )}
               <div className="hidden w-36 shrink-0 md:block">
                 <SegmentedControl label="Calendar view" options={VIEWS} value={savedView} onChange={(next) => setPreference("homeView", next)} />
               </div>
             </div>
 
-            {people.length > 0 && <PeopleFilter people={people} hidden={hidden} onToggle={togglePerson} />}
+            {/* Who is on it, then how much of it is yours: the totals sit with the board they add up */}
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 empty:hidden">
+              {people.length > 0 && <PeopleFilter people={people} hidden={hidden} onToggle={togglePerson} className="" />}
+              <PeriodTotals
+                className="max-md:hidden"
+                from={view === "month" ? monthStart : weekStart}
+                to={view === "month" ? monthEnd : weekEnd}
+                label={people.length > 0 ? (view === "month" ? "Your month" : "Your week") : undefined}
+              />
+            </div>
 
             {week.error ? (
               <LoadError message={week.error} onRetry={week.retry} />
@@ -558,51 +558,23 @@ export function HomePage() {
             )}
           </section>
 
-      {/* What can wait sits under the calendar: what is next, the totals, and the copy shortcut */}
-      <div className="mt-8 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {/* A phone keeps Home to what the phone app's Home has; the totals live on Calendar and Pay Summary */}
-          <div className="max-md:hidden md:contents">
-            <ComingUpCard entries={comingUp} now={now} />
-
-            {view === "month" ? (
-              <PeriodSummary from={monthStart} to={monthEnd} title={`${monthStart.toLocaleDateString("en-US", { month: "long" })} in numbers`} showBreakdown={false} />
-            ) : (
-              <PeriodSummary from={weekStart} to={weekEnd} title={isThisWeek ? "This week in numbers" : `${weekLabel} in numbers`} showBreakdown={false} />
-            )}
+      {canCopyWeek && (
+        // The phone app's row: asked as a question, with what it does spelled out. A wide screen has the button beside the week instead
+        <div className="surface mt-6 flex items-center gap-3 p-3.5 md:hidden">
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">
+            <Repeat className="size-4.5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Same shifts next week?</p>
+            <p className="text-xs text-muted-foreground">
+              Copy {ownWeek.length === 1 ? "this shift" : `these ${ownWeek.length} shifts`} to {nextWeekLabel}
+            </p>
           </div>
-
-          {view === "week" && ownWeek.length > 0 && !isPastWeek && (
-            // The phone app's row: asked as a question, with what it does spelled out
-            <div className="surface flex items-center gap-3 p-3.5 md:hidden">
-              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">
-                <Repeat className="size-4.5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">Same shifts next week?</p>
-                <p className="text-xs text-muted-foreground">
-                  Copy {ownWeek.length === 1 ? "this shift" : `these ${ownWeek.length} shifts`} to {shortDate(addDays(weekStart, 7))} – {shortDate(addDays(weekStart, 13))}
-                </p>
-              </div>
-              <Button variant="ghost" size="sm" aria-label="Copy this week’s shifts to next week" onClick={() => openSheet({ kind: "copyWeek", shifts: ownWeek, weekStart })}>
-                Copy
-              </Button>
-            </div>
-          )}
-
-          {view === "week" && ownWeek.length > 0 && !isPastWeek && (
-            <section aria-label="Copy this week" className="flex flex-col max-md:hidden">
-              <h2 className="mb-2.5 text-sm font-semibold">Same shifts next week?</h2>
-              <div className="surface flex flex-1 flex-col items-start gap-3 p-4">
-                <p className="text-sm text-pretty text-muted-foreground">
-                  Copy {ownWeek.length === 1 ? "this week’s shift" : `these ${ownWeek.length} shifts`} to {shortDate(addDays(weekStart, 7))} – {shortDate(addDays(weekStart, 13))}. You’ll see them first, to change or remove any.
-                </p>
-                <Button variant="secondary" className="mt-auto" onClick={() => openSheet({ kind: "copyWeek", shifts: ownWeek, weekStart })}>
-                  Review and Copy
-                </Button>
-              </div>
-            </section>
-          )}
-      </div>
+          <Button variant="ghost" size="sm" aria-label="Copy this week’s shifts to next week" onClick={() => openSheet({ kind: "copyWeek", shifts: ownWeek, weekStart })}>
+            Copy
+          </Button>
+        </div>
+      )}
       {/* The docked next-shift bar floats over the bottom: leave it room so the last row can scroll clear */}
       {next && cardStyle === "docked" && <div aria-hidden className="h-28" />}
     </>

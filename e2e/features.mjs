@@ -344,6 +344,30 @@ try {
     await page.unrouteAll();
   });
 
+  await step("home: the week's totals sit above the board and Copy beside it; nothing stretched below (2026-12-20)", async () => {
+    // Next week has one shift of its own, so the copy is offered whatever day the run falls on
+    const sunday = new Date(new Date().setHours(0, 0, 0, 0));
+    sunday.setDate(sunday.getDate() - sunday.getDay() + 7);
+    const day = (offset, hour) => new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + offset, hour).toISOString();
+    const shift = await api("post", "/shifts", { jobId: near.id, startTime: day(3, 9), endTime: day(3, 13) });
+    await page.goto(`${BASE}/home`);
+    await ui.getByRole("button", { name: "Later" }).first().click();
+    await ui.getByRole("button", { name: /Boathouse/ }).first().waitFor();
+    // The totals are a line beside whose shifts are shown, not a card of their own
+    const totals = page.locator("[data-period-totals]").filter({ visible: true });
+    await totals.filter({ hasText: /^(Your week: )?1 shift · 4h · \$72\.00 est\. pay$/ }).waitFor();
+    for (const gone of ["Coming up", /in numbers$/, "Same shifts next week?"]) {
+      if (await ui.getByText(gone).count()) throw new Error(`"${gone}" still shows under the board`);
+    }
+    await settle();
+    await shot("f13-home-totals-copy");
+    await ui.getByRole("button", { name: /^Copy this week’s shift to next week/ }).click();
+    await sheet().getByText("Copy to Next Week").waitFor();
+    await page.keyboard.press("Escape");
+    await closed();
+    await context.request.delete(`${BASE}/api/shifts/${shift.id}`, { headers: { Authorization: `Bearer ${token}` } });
+  });
+
   void now;
   void first;
 } catch (error) {

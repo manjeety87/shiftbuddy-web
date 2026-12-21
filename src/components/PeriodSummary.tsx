@@ -88,3 +88,33 @@ export function PeriodSummary({ from, to, title, showBreakdown = true, action }:
     </section>
   );
 }
+
+/**
+ * The same totals as one quiet line, for the top of Home's board: "4 shifts · 25.5h · $459.00 est. pay".
+ * Home's board says when and with whom; this says how much, beside it, instead of in a card
+ * below that had to stretch to the height of its neighbours (the user's call, 2026-12-20).
+ * Says nothing for a period with no shifts, as the card did.
+ */
+export function PeriodTotals({ from, to, label, className = "" }: { from: Date; to: Date; label?: string; className?: string }) {
+  const { data, refetch } = useFetch(() => getShiftsSummary({ from: from.toISOString(), to: to.toISOString() }), [from.getTime(), to.getTime()]);
+  useShiftsChanged(refetch);
+  const showPay = featuresOf(useUser()).pay;
+  if (!data || data.shiftCount === 0) return null;
+
+  return (
+    <p data-period-totals className={`text-sm text-muted-foreground tabular-nums ${className}`}>
+      {label && <span>{label}: </span>}
+      <span className="font-medium text-foreground">
+        {data.shiftCount} shift{data.shiftCount === 1 ? "" : "s"}
+      </span>
+      {" · "}
+      <span className="font-medium text-foreground">{formatHours(data.totalHours)}</span>
+      {showPay && data.totalGrossPay > 0 && (
+        <>
+          {" · "}
+          <span className="font-medium text-foreground">{formatMoney(data.totalGrossPay)}</span> est. pay
+        </>
+      )}
+    </p>
+  );
+}
