@@ -267,7 +267,9 @@ try {
     await empty.waitFor({ timeout: 8000 }).catch(() => {});
   }
   if (tries > 1) console.log(`  note: the Missed tab needed ${tries} clicks`);
-  check("no missed shifts: Buddy is happy", await empty.isVisible() && (await page.locator("main").filter({ has: empty }).locator('[data-buddy="happy"]').count()) > 0);
+  // Waits, not one reading: the list can reload for a moment right after the tab changes (2026-12-23: failed 3 runs in 4)
+  const happy = await page.locator("main").filter({ has: empty }).locator('[data-buddy="happy"]').first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+  check("no missed shifts: Buddy is happy", happy);
   await shot("buddy-missed-happy");
 
   // The look is on the account. First: what another person left on this browser is not mine
